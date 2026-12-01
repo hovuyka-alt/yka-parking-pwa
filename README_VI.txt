@@ -1,4 +1,4 @@
-GIỮ XE THÔNG MINH YKA – MÃ NGUỒN YKA PWA V26
+GIỮ XE THÔNG MINH YKA – MÃ NGUỒN YKA PWA V27
 
 Gói này dùng để tải lên repository Git kết nối với Codemagic và build IPA.
 Đây là MÃ NGUỒN, chưa phải file IPA đã build.
@@ -45,3 +45,11 @@ GHI CHÚ V26 – KIỂM SOÁT NHẬN DIỆN HÀNG DƯỚI
 - Kết quả chỉ tự điền khi được đọc lặp lại ở ít nhất 2 vùng ảnh hoặc có confidence từ 78 trở lên. Nhân viên vẫn phải kiểm tra trước khi lưu/trả xe.
 - Mẫu ảnh kiểm thử do người dùng xác nhận mã hàng dưới là 8054. Chưa có kiểm thử tự động OCR trên thiết bị iPhone thực tế; không cam kết nhận diện đúng ảnh mờ/nghiêng.
 - OCR cần Internet để tải thư viện/lõi/dữ liệu ngôn ngữ từ CDN ở lần chạy. Gói ZIP này chưa đóng gói đầy đủ OCR offline.
+
+
+GHI CHÚ V27 – GIẢM NHẬN NHẦM KÝ TỰ
+- OCR chỉ được cấu hình đọc chữ số cho mã hàng dưới, không cho phép chữ cái.
+- Bộ lọc không lấy riêng chữ số từ chuỗi lẫn chữ (ví dụ A2034 sẽ bị loại).
+- Hỗ trợ ghép chữ số ở cùng một dòng có dấu chấm/khoảng trắng, ví dụ 034.23 thành 03423.
+- Đây là biện pháp giảm nhận nhầm, không thay thế mô hình phát hiện biển số chuyên dụng.
+- Cần kiểm thử lại trên iPhone thật; nếu OCR không tách được hàng dưới thành dòng riêng thì ứng dụng sẽ yêu cầu nhập tay thay vì đoán.

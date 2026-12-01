@@ -211,7 +211,7 @@ async function getLocalOCRWorker(){
    errorHandler:e=>console.error('YKA OCR worker:',e)
   }).then(async w=>{
    await w.setParameters({
-    tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    tessedit_char_whitelist:'0123456789',
     tessedit_pageseg_mode:window.Tesseract.PSM.SPARSE_TEXT,
     preserve_interword_spaces:'1',
     user_defined_dpi:'300'
@@ -250,19 +250,18 @@ function makeOCRRegions(dataUrl){
  });
 }
 function plateCandidates(raw){
- const lines=String(raw||'').toUpperCase().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const lines=String(raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const candidates=[];
- // Chỉ nhận một cụm ký tự riêng biệt dài 4–5; ưu tiên dòng cuối
- // vì biển xe máy hai dòng thường đặt mã cần đọc ở hàng dưới.
+ // Hàng dưới của biển số xe máy Việt Nam cần lấy là dãy số.
+ // Chỉ chấp nhận một dòng gồm 4–5 chữ số; cho phép dấu chấm/gạch
+ // hoặc khoảng trắng ngăn cách, ví dụ "034.23" -> "03423".
+ // Không rút chữ số từ chuỗi lẫn chữ như "A2034" để tránh nhận nhầm.
  for(let i=lines.length-1;i>=0;i--){
-  const tokens=lines[i].match(/[A-Z0-9]{4,5}/g)||[];
-  for(let j=tokens.length-1;j>=0;j--){
-   const token=tokens[j];
-   if(/[0-9]/.test(token) && token.length>=4 && token.length<=5) candidates.push(token);
-  }
+  const line=lines[i];
+  if(!/^[0-9\s.,-]+$/.test(line)) continue;
+  const digits=line.replace(/[\s.,-]/g,'');
+  if(/^\d{4,5}$/.test(digits)) candidates.push(digits);
  }
- // Nếu OCR trả cả hai hàng thành một chuỗi dài, không cắt bừa 4–5 ký tự cuối.
- // Trường hợp này yêu cầu nhân viên nhập tay để tránh nhận nhầm mã tỉnh/hàng trên.
  return [...new Set(candidates)];
 }
 async function runOCR(dataUrl){
@@ -294,7 +293,7 @@ async function runOCR(dataUrl){
    }else setOCRStatus('Đã nhận diện: '+candidate+'. Vui lòng kiểm tra trước khi lưu.','success');
   }else{
    if(mode==='in')$('plate').value='';
-   setOCRStatus('Chưa đủ tin cậy để tự điền mã hàng dưới. Anh thử chụp gần, đủ sáng hoặc nhập 4–5 ký tự.','warning');
+   setOCRStatus('Chưa đọc chắc hàng số dưới. Hãy chụp rõ biển số hoặc nhập 4–5 chữ số.','warning');
    if(mode==='out')find();
   }
  }catch(e){
