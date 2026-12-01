@@ -87,7 +87,8 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
  </div>
 </div>
 <div id="toast"></div>
-<script src="./vendor/tesseract.min.js"></script>
+<!-- Tesseract.js được nạp từ CDN vì gói PWA trước chưa chứa vendor/tessdata. Cần Internet ở lần khởi tạo OCR. -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let data=JSON.parse(localStorage.getItem('gxs_pc_v2')||'[]'),stream=null,photo='',exitPhoto='',mode='in',matched=null;
@@ -138,12 +139,19 @@ $('start').onclick=async()=>{try{
  $('captured').style.display='none';$('captured').src='';$('video').style.display='block';$('video').srcObject=stream;$('placeholder').style.display='none';$('start').hidden=true;$('snap').hidden=false;$('snap').disabled=false;$('snap').textContent='CHỤP ẢNH';photo='';exitPhoto='';toast('Camera đã mở');
  }catch(e){stopCamera();toast('Không mở được camera đã chọn. Vào Menu > Cài đặt camera để chọn lại.')}};
 function bottomRowCode(raw){
- // Chỉ lấy dòng cuối cùng có nội dung OCR; bỏ mã tỉnh/seri ở hàng trên.
- const lines=String(raw||'').toUpperCase().split(/\r?\n/).map(line=>line.replace(/[^A-Z0-9]/g,'')).filter(Boolean);
+ // Ưu tiên dòng OCR cuối (hàng dưới của biển số); bỏ mã tỉnh/ký hiệu hàng trên.
+ const lines=String(raw||'').toUpperCase().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  for(let i=lines.length-1;i>=0;i--){
   const line=lines[i];
-  // Nếu OCR dính nhiều ký tự trên cùng dòng, chỉ giữ tối đa 5 ký tự cuối.
-  if(line.length>=4) return line.slice(-5);
+  // Tách theo khoảng trắng trước để giữ riêng cụm hàng dưới; bỏ dấu chấm/gạch trong cụm.
+  const tokens=line.split(/\s+/).map(t=>t.replace(/[^A-Z0-9]/g,'')).filter(Boolean);
+  for(let j=tokens.length-1;j>=0;j--){
+   const token=tokens[j];
+   if(token.length>=4) return token.slice(-5);
+  }
+  // Khi OCR dính cả hai hàng thành một chuỗi (ví dụ 60K03423), lấy 5 ký tự cuối.
+  const joined=line.replace(/[^A-Z0-9]/g,'');
+  if(joined.length>=4) return joined.slice(-5);
  }
  return '';
 }
@@ -184,14 +192,15 @@ function prepareOCRImage(dataUrl){
 }
 let ocrWorkerPromise=null;
 async function getLocalOCRWorker(){
- if(!window.Tesseract) throw new Error('Không tìm thấy bộ OCR cài sẵn');
+ if(!window.Tesseract) throw new Error('Không tải được thư viện OCR. Kiểm tra kết nối Internet rồi tải lại trang.');
  if(!ocrWorkerPromise){
   ocrWorkerPromise=window.Tesseract.createWorker('eng',1,{
-   workerPath:'./vendor/worker.min.js',
-   corePath:'./vendor/',
-   langPath:'./tessdata/',
+   // Dùng CDN chính thức của Tesseract.js; V22 không có sẵn các tệp vendor/tessdata.
+   workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+   corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+   langPath:'https://tessdata.projectnaptha.com/4.0.0',
    gzip:true,
-   logger:m=>{if(m.status==='recognizing text')setOCRStatus('Đang phân tích biển số... '+Math.round((m.progress||0)*100)+'%');}
+   logger:m=>{if(m.status==='recognizing text')setOCRStatus('Đang nhận diện... '+Math.round((m.progress||0)*100)+'%');}
   }).then(async w=>{await w.setParameters({tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',tessedit_pageseg_mode:window.Tesseract.PSM.SPARSE_TEXT,preserve_interword_spaces:'1'});return w;});
  }
  return ocrWorkerPromise;
@@ -257,7 +266,7 @@ async function runOCR(dataUrl){
  }catch(e){
   ocrWorkerPromise=null;
   if(mode==='in')$('plate').value='';
-  setOCRStatus('Bộ nhận diện chưa sẵn sàng. Vui lòng nhập 4–5 ký tự ở hàng dưới.','warning');
+  setOCRStatus('Không tải được bộ OCR. Hãy kiểm tra Internet rồi thử lại; nếu vẫn lỗi, nhập 4–5 ký tự hàng dưới.','warning');
  }
 }
 $('snap').onclick=async()=>{if(!stream)return;if(photo){photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='block';$('snap').textContent='CHỤP ẢNH';$('snap').hidden=false;$('snap').disabled=false;setOCRStatus('');if(mode==='out'){$('match').style.display='none';matched=null;}return;}const v=$('video'),c=$('canvas');if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);photo=c.toDataURL('image/jpeg',.92);if(mode==='in')$('plate').value='';if(mode==='out')exitPhoto=photo;$('captured').src=photo;$('captured').style.display='block';$('video').style.display='none';$('snap').hidden=false;$('snap').disabled=false;$('snap').textContent='CHỤP LẠI';if(mode==='out'){$('match').style.display='none';matched=null;$('confirm').disabled=true;}await runOCR(photo);};
