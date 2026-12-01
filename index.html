@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b32"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="YKA Giữ Xe"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Giữ Xe Smart V2</title>
+<style>
+:root{--g:#123b32;--green:#16834d;--blue:#1769aa;--bg:#f3f6f4;--line:#dce5e0;--muted:#65736e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px "Segoe UI",Arial,sans-serif;color:#17231f}
+header{min-height:68px;background:var(--g);color:white;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 16px;position:relative;column-gap:12px}
+header b{font-size:19px;letter-spacing:.3px;justify-self:start;white-space:nowrap}
+#clockBox{display:flex;align-items:center;justify-content:center;line-height:1.05;min-width:112px}
+#clockTime{font-size:17px;font-weight:750;letter-spacing:.5px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+#clockDate{font-size:12px;font-weight:550;white-space:nowrap;justify-self:end;margin-right:42px;grid-column:3;grid-row:1;text-align:right;opacity:.95}
+header button{background:transparent;color:white;padding:5px 6px;font-size:21px;justify-self:end;grid-column:3;grid-row:1;z-index:1;min-width:30px}
+main{max-width:720px;margin:18px auto;padding:0 14px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+button{border:0;border-radius:12px;padding:15px 12px;font-weight:750;font-size:17px;cursor:pointer}
+#inBtn,#outBtn{background:#e5ece8;color:#718078;transition:background .15s,color .15s,box-shadow .15s}#inBtn.active,#outBtn.active{background:var(--green);color:white;box-shadow:0 4px 12px #16834d45}
+.cameraWrap{background:#111c18;border-radius:14px;overflow:hidden;position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.camPlaceholder{color:#eaf2ee;text-align:center;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;gap:12px}.camPlaceholder .welcomeBrand{display:block;font-size:clamp(18px,4vw,25px);font-weight:850;letter-spacing:.7px;color:#f4fff8;margin:0}.camPlaceholder .welcomeText{font-size:clamp(15px,3vw,19px);font-weight:550;color:#d5e2db}
+.camTools{display:flex;gap:9px;margin-top:9px}.camTools button{flex:1;background:#e5ece8;color:var(--g);font-size:15px;padding:12px}#snap[hidden]{display:none!important}#start[hidden]{display:none!important}
+.platePanel{background:white;border:1px solid var(--line);border-radius:14px;margin-top:12px;padding:14px}
+.platePanel label{font-size:13px;font-weight:750;color:var(--muted);display:block;margin-bottom:7px}
+input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding:8px 13px;font-size:27px;font-weight:750;letter-spacing:1px;text-align:center;color:var(--g);text-transform:uppercase}
+.ocrStatus{font-size:18px;font-weight:700;color:#145b43;margin:10px 1px 3px;line-height:1.4;min-height:24px}.ocrStatus.success{color:#145b43}.ocrStatus.warning{color:#145b43}
+.primary{width:100%;margin-top:12px;color:white;background:var(--green);font-size:20px;padding:17px}
+.primary.out{background:var(--blue)}.primary:disabled{opacity:.35;cursor:not-allowed}
+.match{margin-top:10px;background:#eef6f1;border-radius:10px;padding:10px 12px;display:none;font-size:15px;line-height:1.4;color:#145b43}.match .matchLine{font-size:16px;font-weight:700;color:#145b43;margin:2px 0}
+.match img{max-width:100%;max-height:180px;object-fit:contain;display:block;margin:8px auto;border-radius:8px}
+.match b{color:var(--green)}
+.stats{display:flex;justify-content:center;gap:25px;color:var(--muted);font-size:13px;margin:14px 0 6px}
+.stats strong{color:var(--g);font-size:16px}
+.menuPanel{display:none;position:fixed;inset:0;background:#0007;z-index:5;justify-content:flex-end}
+.menu{background:white;width:min(360px,90vw);height:100%;padding:20px;overflow:auto}
+.menuHead{display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:750;margin-bottom:16px}
+.menu button.item{width:100%;text-align:left;background:#f0f5f2;color:var(--g);margin:5px 0;font-size:15px}
+.menu button.closeBottom{position:sticky;bottom:0;width:100%;margin-top:16px;padding:13px 16px;background:var(--g);color:white;font-size:16px;font-weight:700;border-radius:10px;box-shadow:0 -6px 14px #00000012}
+
+.subpanel{display:none;background:white;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.list{max-height:300px;overflow:auto}.row{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.row b{display:block}.muted{color:var(--muted);font-size:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17231f;color:white;padding:12px 18px;border-radius:10px;display:none;z-index:9}
+@media(max-width:520px){main{margin:10px auto}.cameraWrap{aspect-ratio:4/3}header{padding:6px 9px;min-height:64px;grid-template-columns:1fr auto 1fr;column-gap:5px}#clockTime{font-size:15px}#clockBox{min-width:76px}#clockDate{font-size:9px;margin-right:30px;align-self:center;padding-bottom:0}header b{font-size:14px}header button{font-size:19px;padding:4px;min-width:26px}}
+</style></head>
+<body>
+<header><b>🅿 GIỮ XE SMART</b><div id="clockBox"><span id="clockTime">--:--</span></div><span id="clockDate">--/--/----</span><button id="menuBtn" aria-label="Mở menu">☰</button></header>
+<main>
+ <div class="mode">
+  <button id="inBtn" class="active">⬇ XE VÀO</button>
+  <button id="outBtn">⬆ XE RA</button>
+ </div>
+ <div class="cameraWrap">
+  <video id="video" autoplay playsinline muted></video>
+  <img id="captured" alt="Ảnh xe vừa chụp" style="display:none;width:100%;height:100%;object-fit:contain">
+  <div class="camPlaceholder" id="placeholder"><b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span></div>
+ </div>
+ <div class="camTools">
+  <button id="start">MỞ CAMERA</button>
+  <button id="snap" hidden disabled>CHỤP ẢNH</button>
+ </div>
+ <canvas id="canvas" style="display:none"></canvas>
+ <div class="platePanel">
+  <label id="plateLabel" for="plate">BIỂN SỐ XE – KIỂM TRA HOẶC SỬA</label>
+  <input id="plate" placeholder="NHẬP BIỂN SỐ" autocomplete="off">
+  <div class="ocrStatus" id="ocrStatus" role="status" aria-live="polite"></div>
+  <div id="match" class="match"></div>
+  <button id="confirm" class="primary">XE VÀO – LƯU XE</button>
+ </div>
+ <div class="stats">
+  <span>Đang gửi: <strong id="inside">0</strong></span>
+  <span>Hôm nay: <strong id="today">0</strong></span>
+ </div>
+ <div id="details" class="subpanel"></div>
+</main>
+<div class="menuPanel" id="menuPanel">
+ <div class="menu">
+  <div class="menuHead"><span>Menu quản lý</span><button id="closeMenu">✕</button></div>
+  <button class="item" data-page="active">🚗 Xe đang gửi</button>
+  <button class="item" data-page="history">🕘 Lịch sử xe vào / ra</button>
+  <button class="item" data-page="stats">📊 Thống kê hôm nay</button>
+  <button class="item" data-page="export">⬇ Xuất dữ liệu CSV</button>
+  <button class="item" data-page="camera">📷 Cài đặt camera</button>
+  <button class="item" data-page="about">ℹ Giới thiệu / phiên bản</button>
+  <div id="menuContent" style="margin-top:15px"></div>
+  <button id="closeMenuBottom" class="closeBottom">ĐÓNG MENU</button>
+ </div>
+</div>
+<div id="toast"></div>
+<script src="/vendor/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let data=JSON.parse(localStorage.getItem('gxs_pc_v2')||'[]'),stream=null,photo='',exitPhoto='',mode='in',matched=null;
+let selectedCamera=localStorage.getItem('gxs_camera_id')||'';
+async function loadCameraOptions(){
+ const sel=document.getElementById('cameraSelect'); if(!sel)return;
+ try{
+  // Request permission first so device labels are available.
+  const temp=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+  temp.getTracks().forEach(t=>t.stop());
+  const devices=await navigator.mediaDevices.enumerateDevices();
+  const cams=devices.filter(d=>d.kind==='videoinput');
+  sel.innerHTML='';
+  if(!cams.length){sel.innerHTML='<option value="">Không tìm thấy camera</option>';return;}
+  cams.forEach((d,i)=>{
+   const o=document.createElement('option');o.value=d.deviceId;
+   o.textContent=d.label||('Camera '+(i+1));
+   sel.appendChild(o);
+  });
+  if(selectedCamera && cams.some(d=>d.deviceId===selectedCamera))sel.value=selectedCamera;
+  else {
+   const preferred=cams.find(d=>/back|rear|environment|sau/i.test(d.label))||cams[0];
+   selectedCamera=preferred.deviceId;sel.value=selectedCamera;
+  }
+  document.getElementById('saveCamera').onclick=()=>{
+   selectedCamera=sel.value;localStorage.setItem('gxs_camera_id',selectedCamera);
+   toast('Đã lưu camera mặc định.');if(stream)stopCamera();
+  };
+ }catch(e){sel.innerHTML='<option value="">Không truy cập được danh sách camera</option>';}
+}
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('video').srcObject=null;$('video').style.display='none';$('captured').style.display='none';$('captured').src='';$('snap').disabled=true;$('snap').hidden=true;$('snap').textContent='CHỤP ẢNH';$('start').hidden=false;$('placeholder').style.display='flex';photo='';exitPhoto='';}
+const now=()=>new Date().toLocaleString('vi-VN'),day=()=>new Date().toLocaleDateString('sv-SE');
+const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
+function save(){localStorage.setItem('gxs_pc_v2',JSON.stringify(data));renderStats()}
+function renderStats(){$('inside').textContent=data.filter(x=>!x.out).length;$('today').textContent=data.filter(x=>x.day===day()).length}
+function modeSet(m){stopCamera();mode=m;matched=null;photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='none';$('placeholder').style.display='flex';$('placeholder').innerHTML='<b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span>';$('inBtn').classList.toggle('active',m==='in');$('outBtn').classList.toggle('active',m==='out');$('plate').value='';$('match').style.display='none';$('confirm').disabled=false;$('confirm').className='primary'+(m==='out'?' out':'');$('confirm').textContent=m==='in'?'XE VÀO – LƯU XE':'XE RA – KẾT THÚC';$('plateLabel').textContent=m==='in'?'BIỂN SỐ XE – KIỂM TRA HOẶC SỬA':'BIỂN SỐ XE RA – CÓ THỂ NHẬP TAY';$('ocrStatus').textContent='';$('ocrStatus').className='ocrStatus';$('ocrStatus').style.display=m==='out'?'none':'block'; }
+$('inBtn').onclick=()=>modeSet('in');$('outBtn').onclick=()=>modeSet('out');
+$('start').onclick=async()=>{try{
+ if(!selectedCamera){
+   const ds=await navigator.mediaDevices.enumerateDevices();const cams=ds.filter(d=>d.kind==='videoinput');
+   const pref=cams.find(d=>/back|rear|environment|sau/i.test(d.label))||cams[0];
+   if(pref)selectedCamera=pref.deviceId;
+ }
+ const videoConstraint=selectedCamera?{deviceId:{exact:selectedCamera}}:{facingMode:{ideal:'environment'}};
+ stream=await navigator.mediaDevices.getUserMedia({video:videoConstraint,audio:false});
+ $('captured').style.display='none';$('captured').src='';$('video').style.display='block';$('video').srcObject=stream;$('placeholder').style.display='none';$('start').hidden=true;$('snap').hidden=false;$('snap').disabled=false;$('snap').textContent='CHỤP ẢNH';photo='';exitPhoto='';toast('Camera đã mở');
+ }catch(e){stopCamera();toast('Không mở được camera đã chọn. Vào Menu > Cài đặt camera để chọn lại.')}};
+function plateCandidate(raw){
+ const s=(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ // Tìm chuỗi theo cấu trúc biển số Việt Nam: mã tỉnh + seri + dãy số.
+ const patterns=[
+   /(\d{2}[A-Z]{2}\d{4,6})/g,
+   /(\d{2}[A-Z]\d\d{4,6})/g,
+   /(\d{2}[A-Z]\d{4,6})/g
+ ];
+ for(const re of patterns){const m=re.exec(s);if(m)return formatPlate(m[1]);}
+ return '';
+}
+function formatPlate(value){
+ const s=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ // Dạng phổ biến: 51A-03724; dạng seri có số: 51A1-12345.
+ if(!/^\d{2}[A-Z]{1,2}\d{0,1}\d{4,6}$/.test(s)) return s;
+ let head, tail;
+ if(/^\d{2}[A-Z]\d/.test(s) && s.length>=9){
+   head=s.slice(0,4); tail=s.slice(4);
+ } else if(/^\d{2}[A-Z]{2}/.test(s)){
+   head=s.slice(0,4); tail=s.slice(4);
+ } else {
+   head=s.slice(0,3); tail=s.slice(3);
+ }
+ return head+'-'+tail;
+}
+function displayPlate(value){return formatPlate(value);}
+
+function setOCRStatus(message,type=''){
+ if(mode==='out'){
+   $('ocrStatus').style.display='none';
+   $('match').style.display='block';
+   $('match').innerHTML='<div class="matchLine">'+esc(message)+'</div>';
+   return;
+ }
+ $('ocrStatus').style.display='block';
+ $('ocrStatus').textContent=message;
+ $('ocrStatus').className='ocrStatus'+(type?' '+type:'');
+}
+function prepareOCRImage(dataUrl){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>{
+   const scale=Math.max(2,Math.min(3,1600/img.width));
+   const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
+   const im=ctx.getImageData(0,0,c.width,c.height);
+   for(let i=0;i<im.data.length;i+=4){
+    const y=im.data[i]*.299+im.data[i+1]*.587+im.data[i+2]*.114;
+    const v=Math.max(0,Math.min(255,(y-118)*1.55+128));
+    im.data[i]=im.data[i+1]=im.data[i+2]=v;
+   }
+   ctx.putImageData(im,0,0);resolve(c.toDataURL('image/png'));
+  };
+  img.onerror=reject;img.src=dataUrl;
+ });
+}
+let ocrWorkerPromise=null;
+async function getLocalOCRWorker(){
+ if(!window.Tesseract) throw new Error('Không tìm thấy bộ OCR cài sẵn');
+ if(!ocrWorkerPromise){
+  ocrWorkerPromise=window.Tesseract.createWorker('eng',1,{
+   workerPath:'/vendor/worker.min.js',
+   corePath:'/vendor/',
+   langPath:'/tessdata/',
+   gzip:true,
+   logger:m=>{if(m.status==='recognizing text')setOCRStatus('Đang phân tích biển số... '+Math.round((m.progress||0)*100)+'%');}
+  }).then(async w=>{await w.setParameters({tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',tessedit_pageseg_mode:window.Tesseract.PSM.SPARSE_TEXT,preserve_interword_spaces:'1'});return w;});
+ }
+ return ocrWorkerPromise;
+}
+function plateCandidates(raw){
+ const s=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const out=[];
+ const patterns=[/\d{2}[A-Z]{1,2}\d{4,6}/g,/\d{2}[A-Z]\d\d{4,6}/g];
+ for(const re of patterns){for(const m of s.matchAll(re)){const v=formatPlate(m[0]);if(v&&!out.includes(v))out.push(v);}}
+ return out;
+}
+function enhanceVariants(dataUrl){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.onload=()=>{
+   const scale=Math.min(3,Math.max(2,1800/img.width));
+   const w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+   const base=document.createElement('canvas');base.width=w;base.height=h;
+   const ctx=base.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
+   const src=ctx.getImageData(0,0,w,h), gray=base.getContext('2d').createImageData(w,h), sharp=base.getContext('2d').createImageData(w,h), bw=base.getContext('2d').createImageData(w,h);
+   const lum=new Float32Array(w*h);
+   for(let i=0,j=0;i<src.data.length;i+=4,j++) lum[j]=src.data[i]*.299+src.data[i+1]*.587+src.data[i+2]*.114;
+   // Contrast stretch + mild local sharpening. Keep original untouched for saved vehicle photo.
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const j=y*w+x, v=lum[j], left=lum[y*w+Math.max(0,x-1)],right=lum[y*w+Math.min(w-1,x+1)],up=lum[Math.max(0,y-1)*w+x],down=lum[Math.min(h-1,y+1)*w+x];
+    const contrast=Math.max(0,Math.min(255,(v-112)*1.55+128));
+    const detail=Math.max(0,Math.min(255,contrast*1.35-((left+right+up+down)/4-112)*.35));
+    const k=j*4;gray.data[k]=gray.data[k+1]=gray.data[k+2]=contrast;gray.data[k+3]=255;
+    sharp.data[k]=sharp.data[k+1]=sharp.data[k+2]=detail;sharp.data[k+3]=255;
+    const threshold=detail>145?255:0;bw.data[k]=bw.data[k+1]=bw.data[k+2]=threshold;bw.data[k+3]=255;
+   }
+   const toURL=data=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(data,0,0);return c.toDataURL('image/png');};
+   resolve([toURL(sharp),toURL(gray),dataUrl,toURL(bw)]);
+  };img.onerror=reject;img.src=dataUrl;
+ });
+}
+async function runOCR(dataUrl){
+ if(mode==='in')$('plate').value='';
+ setOCRStatus('Đang phân tích biển số trên thiết bị...');
+ try{
+  const worker=await getLocalOCRWorker();
+  const variants=await enhanceVariants(dataUrl);
+  const scored=new Map();
+  // Two strongest image variants first; expand to more variants only if no confident result.
+  for(let i=0;i<variants.length;i++){
+   const result=await worker.recognize(variants[i]);
+   for(const plate of plateCandidates(result.data.text||'')){
+    const confidence=Number(result.data.confidence)||0;
+    const old=scored.get(plate)||{score:0,hits:0};
+    scored.set(plate,{score:old.score+confidence,hits:old.hits+1});
+   }
+   if(i===1 && [...scored.values()].some(x=>x.hits>=2))break;
+  }
+  const ranked=[...scored.entries()].sort((a,b)=>(b[1].score+b[1].hits*12)-(a[1].score+a[1].hits*12));
+  const candidate=ranked[0]?.[0]||'';
+  if(candidate){
+   $('plate').value=candidate;
+   if(mode==='out'){
+    find();
+    if(!matched)setOCRStatus('Đã đọc được '+candidate+' nhưng chưa tìm thấy xe đang gửi. Vui lòng kiểm tra biển số.','warning');
+   }else setOCRStatus('Đã nhận dạng: '+candidate+'. Vui lòng kiểm tra trước khi lưu.','success');
+  }else{
+   if(mode==='in')$('plate').value='';
+   setOCRStatus('Chưa đủ rõ để xác định biển số. Vui lòng nhập tay hoặc chụp lại.','warning');
+   if(mode==='out')find();
+  }
+ }catch(e){
+  ocrWorkerPromise=null;
+  if(mode==='in')$('plate').value='';
+  setOCRStatus('Bộ nhận diện trên máy chưa sẵn sàng. Vui lòng nhập biển số bằng tay.','warning');
+ }
+}
+$('snap').onclick=async()=>{if(!stream)return;if(photo){photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='block';$('snap').textContent='CHỤP ẢNH';$('snap').hidden=false;$('snap').disabled=false;setOCRStatus('');if(mode==='out'){$('match').style.display='none';matched=null;}return;}const v=$('video'),c=$('canvas');if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);photo=c.toDataURL('image/jpeg',.92);if(mode==='in')$('plate').value='';if(mode==='out')exitPhoto=photo;$('captured').src=photo;$('captured').style.display='block';$('video').style.display='none';$('snap').hidden=false;$('snap').disabled=false;$('snap').textContent='CHỤP LẠI';if(mode==='out'){$('match').style.display='none';matched=null;$('confirm').disabled=true;}await runOCR(photo);};
+function find(){
+ const p=norm($('plate').value);
+ matched=data.find(x=>!x.out&&norm(x.plate)===p)||null;
+ if(matched){
+   $('match').style.display='block';
+   $('match').innerHTML='<div class="matchLine">ĐÃ TÌM THẤY XE GỬI &nbsp;|&nbsp; Giờ vào: '+esc(matched.in)+'</div><div class="matchLine">Hình xe vào đã được load, kiểm tra cho xe ra.</div>';
+   if(matched.photo){
+     $('captured').src=matched.photo;$('captured').style.display='block';
+     $('video').style.display='none';$('placeholder').style.display='none';
+   }else{
+     $('captured').style.display='none';$('captured').src='';
+     $('video').style.display='none';$('placeholder').style.display='flex';
+     $('placeholder').innerHTML='<b class="welcomeBrand">XE CHƯA CÓ ẢNH LÚC VÀO</b><span class="welcomeText">Vui lòng kiểm tra xe trực tiếp</span>';
+   }
+   $('confirm').disabled=false;
+ }else{
+   $('match').style.display='block';
+   $('match').innerHTML='<div class="matchLine">CHƯA TÌM THẤY XE ĐANG GỬI</div><div class="matchLine">Vui lòng kiểm tra lại biển số.</div>';
+   $('confirm').disabled=true;
+   $('captured').style.display='none';$('captured').src='';
+   $('video').style.display='none';
+   $('placeholder').style.display='flex';
+   $('placeholder').innerHTML='<b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span>';
+ }
+}
+$('plate').oninput=()=>{if(mode==='out')find();};
+$('plate').onblur=()=>{const v=$('plate').value.trim();if(v)$('plate').value=displayPlate(v);if(mode==='out')find();};
+$('confirm').onclick=()=>{let p=displayPlate($('plate').value.trim());$('plate').value=p;if(!p){toast('Vui lòng nhập biển số');return}if(mode==='in'){if(!photo){toast('Vui lòng mở camera và chụp ảnh xe');return}if(data.some(x=>!x.out&&norm(x.plate)===norm(p))){toast('Biển số này đang có trong bãi');return}data.push({id:Date.now(),plate:p,photo,day:day(),in:now(),out:''});save();modeSet('in');setOCRStatus('Đã cho xe vào thành công.','success');toast('Đã lưu xe vào')}else{find();if(!matched)return;matched.out=now();save();modeSet('out');$('ocrStatus').style.display='none';$('match').style.display='none';}};
+$('menuBtn').onclick=()=>{$('menuPanel').style.display='flex';$('menuContent').innerHTML=''};
+$('closeMenu').onclick=closeMenuPanel;
+$('closeMenuBottom').onclick=closeMenuPanel;
+function closeMenuPanel(){$('menuPanel').style.display='none';$('details').style.display='none'}
+document.querySelectorAll('.item').forEach(b=>b.onclick=()=>menuAction(b.dataset.page));
+function menuAction(p){let c=$('menuContent');if(p==='export'){let rows=[['Bien so','Gio vao','Gio ra'],...data.map(x=>[x.plate,x.in,x.out||''])];let csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='giu-xe-smart.csv';a.click();return}
+if(p==='active'||p==='history'){let a=p==='active'?data.filter(x=>!x.out):data.slice().reverse();c.innerHTML='<h3>'+ (p==='active'?'Xe đang gửi':'Lịch sử xe vào / ra')+'</h3>'+(a.map(x=>'<div class="row"><b>'+esc(x.plate)+'</b><span class="muted">Vào: '+esc(x.in)+' | '+(x.out?'Ra: '+esc(x.out):'Đang gửi')+'</span></div>').join('')||'<p>Chưa có dữ liệu.</p>')}
+else if(p==='stats'){c.innerHTML='<h3>Thống kê hôm nay</h3><p>Tổng lượt nhận: <b>'+data.filter(x=>x.day===day()).length+'</b></p><p>Xe đang gửi: <b>'+data.filter(x=>!x.out).length+'</b></p><p>Đã trả: <b>'+data.filter(x=>x.day===day()&&x.out).length+'</b></p>'}
+else if(p==='camera'){c.innerHTML='<h3>Cài đặt camera</h3><label for="cameraSelect" style="display:block;margin:12px 0 6px;font-weight:700">Chọn camera mặc định</label><select id="cameraSelect" style="width:100%;padding:12px;border:1px solid #cad7d0;border-radius:9px;font-size:15px"><option value="">Đang tìm camera...</option></select><button id="saveCamera" class="item" style="margin-top:10px">LƯU CAMERA MẶC ĐỊNH</button><p class="muted">Chọn camera trước hoặc sau theo tên thiết bị. Trên một số máy tính, camera có thể hiện tên Webcam 1/2 thay vì trước/sau. Cần cấp quyền camera để xem danh sách.</p>';loadCameraOptions();}
+else{c.innerHTML='<h3>Giữ Xe Smart PC V2</h3><p class="muted">Bản V21 thử nghiệm OCR cục bộ trên thiết bị; không gửi ảnh biển số lên máy chủ. Kết quả cần nhân viên kiểm tra và xác nhận.</p>'}}
+function updateClock(){
+ const d=new Date();
+ $('clockTime').textContent=d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',hour12:false});
+ $('clockDate').textContent=d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
+}
+updateClock();setInterval(updateClock,1000);
+renderStats();modeSet('in');
+
+if ('serviceWorker' in navigator) { window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('PWA cache unavailable',err))); }
+</script></body></html>

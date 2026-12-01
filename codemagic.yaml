@@ -1,0 +1,42 @@
+workflows:
+  giuxesmart-yka-ios:
+    name: GIỮ XE THÔNG MINH YKA - iOS V21
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Install Capacitor dependencies
+        script: |
+          npm install
+      - name: Generate and sync native iOS project
+        script: |
+          if [ ! -d ios ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+      - name: Add iOS camera and photo permissions
+        script: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'GIỮ XE THÔNG MINH YKA cần camera để chụp ảnh xe và đọc biển số.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription 'GIỮ XE THÔNG MINH YKA cần camera để chụp ảnh xe và đọc biển số.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'GIỮ XE THÔNG MINH YKA cần quyền lưu ảnh khi người dùng yêu cầu.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSPhotoLibraryAddUsageDescription 'GIỮ XE THÔNG MINH YKA cần quyền lưu ảnh khi người dùng yêu cầu.'" "$PLIST"
+      - name: Build unsigned iOS app
+        script: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload GIU-XE-THONG-MINH-YKA-V21-unsigned.ipa
+    artifacts:
+      - GIU-XE-THONG-MINH-YKA-V21-unsigned.ipa
+      - build/Build/Products/Release-iphoneos/App.app

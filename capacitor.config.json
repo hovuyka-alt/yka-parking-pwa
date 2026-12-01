@@ -1,0 +1,9 @@
+{
+  "appId": "com.nuicaoli.giuxesmart",
+  "appName": "GIỮ XE SMART",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#f3f6f4"
+  }
+}
