@@ -252,14 +252,18 @@ function makeOCRRegions(dataUrl){
 function plateCandidates(raw){
  const lines=String(raw||'').toUpperCase().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const candidates=[];
- // Prefer the final recognized text line (the lower row on a two-line plate).
+ // Chỉ nhận một cụm ký tự riêng biệt dài 4–5; ưu tiên dòng cuối
+ // vì biển xe máy hai dòng thường đặt mã cần đọc ở hàng dưới.
  for(let i=lines.length-1;i>=0;i--){
-  const compact=lines[i].replace(/[^A-Z0-9]/g,'');
-  if(compact.length>=4)candidates.push(compact.slice(-5));
+  const tokens=lines[i].match(/[A-Z0-9]{4,5}/g)||[];
+  for(let j=tokens.length-1;j>=0;j--){
+   const token=tokens[j];
+   if(/[0-9]/.test(token) && token.length>=4 && token.length<=5) candidates.push(token);
+  }
  }
- const all=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- if(all.length>=4)candidates.push(all.slice(-5));
- return [...new Set(candidates.filter(x=>x.length>=4&&x.length<=5))];
+ // Nếu OCR trả cả hai hàng thành một chuỗi dài, không cắt bừa 4–5 ký tự cuối.
+ // Trường hợp này yêu cầu nhân viên nhập tay để tránh nhận nhầm mã tỉnh/hàng trên.
+ return [...new Set(candidates)];
 }
 async function runOCR(dataUrl){
  if(mode==='in')$('plate').value='';
@@ -273,12 +277,15 @@ async function runOCR(dataUrl){
    const result=await worker.recognize(regions[i]);
    const confidence=Number(result.data.confidence)||0;
    for(const plate of plateCandidates(result.data.text||'')){
-    const old=scored.get(plate)||{score:0,hits:0};
-    scored.set(plate,{score:old.score+confidence,hits:old.hits+1});
+    const old=scored.get(plate)||{score:0,hits:0,best:0};
+    scored.set(plate,{score:old.score+confidence,hits:old.hits+1,best:Math.max(old.best,confidence)});
    }
   }
   const ranked=[...scored.entries()].sort((a,b)=>(b[1].hits*100+b[1].score)-(a[1].hits*100+a[1].score));
-  const candidate=ranked[0]?.[0]||'';
+  // Không tự điền kết quả chỉ vì OCR đọc được một chuỗi ngẫu nhiên:
+  // cần lặp lại ở >=2 vùng hoặc một lần đọc có confidence cao.
+  const top=ranked[0];
+  const candidate=top && (top[1].hits>=2 || top[1].best>=78) ? top[0] : '';
   if(candidate){
    $('plate').value=candidate;
    if(mode==='out'){
@@ -287,7 +294,7 @@ async function runOCR(dataUrl){
    }else setOCRStatus('Đã nhận diện: '+candidate+'. Vui lòng kiểm tra trước khi lưu.','success');
   }else{
    if(mode==='in')$('plate').value='';
-   setOCRStatus('Chưa đọc rõ hàng dưới. Anh thử đưa biển số gần hơn, đủ sáng hoặc nhập 4–5 ký tự.','warning');
+   setOCRStatus('Chưa đủ tin cậy để tự điền mã hàng dưới. Anh thử chụp gần, đủ sáng hoặc nhập 4–5 ký tự.','warning');
    if(mode==='out')find();
   }
  }catch(e){

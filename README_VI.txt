@@ -1,4 +1,4 @@
-GIỮ XE THÔNG MINH YKA – MÃ NGUỒN iOS V21
+GIỮ XE THÔNG MINH YKA – MÃ NGUỒN YKA PWA V26
 
 Gói này dùng để tải lên repository Git kết nối với Codemagic và build IPA.
 Đây là MÃ NGUỒN, chưa phải file IPA đã build.
@@ -36,3 +36,12 @@ THÔNG TIN ỨNG DỤNG
 
 OCR V21: Tesseract.js và dữ liệu tiếng Anh được đóng gói vào ứng dụng qua postinstall; nhận dạng thực hiện cục bộ sau khi tài nguyên đã cài trong app. Không dùng YOLO/PP-OCRv5 trong bản này. Đây là bước nâng cấp OCR offline bằng xử lý ảnh nhiều biến thể; độ chính xác với biển số mờ/che khuất cần kiểm thử thực tế. Ảnh gốc lưu hồ sơ không bị chỉnh sửa.
 Lưu ý: mã OCR này là bộ đọc ký tự tổng quát, chưa phải mô hình phát hiện/cắt biển số chuyên dụng.
+
+
+GHI CHÚ V26 – KIỂM SOÁT NHẬN DIỆN HÀNG DƯỚI
+- V26 giữ nguyên bố cục giao diện V25 MenuFix.
+- OCR vẫn dùng Tesseract.js tổng quát qua CDN; đây chưa phải mô hình phát hiện biển số chuyên dụng.
+- Bộ lọc mới chỉ nhận cụm ký tự riêng biệt dài 4–5 ký tự, ưu tiên dòng OCR cuối; không còn tự cắt 4–5 ký tự cuối của toàn bộ văn bản OCR vì có thể lẫn hàng trên.
+- Kết quả chỉ tự điền khi được đọc lặp lại ở ít nhất 2 vùng ảnh hoặc có confidence từ 78 trở lên. Nhân viên vẫn phải kiểm tra trước khi lưu/trả xe.
+- Mẫu ảnh kiểm thử do người dùng xác nhận mã hàng dưới là 8054. Chưa có kiểm thử tự động OCR trên thiết bị iPhone thực tế; không cam kết nhận diện đúng ảnh mờ/nghiêng.
+- OCR cần Internet để tải thư viện/lõi/dữ liệu ngôn ngữ từ CDN ở lần chạy. Gói ZIP này chưa đóng gói đầy đủ OCR offline.

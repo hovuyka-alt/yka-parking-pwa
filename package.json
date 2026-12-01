@@ -1,8 +1,8 @@
 {
   "name": "giu-xe-smart-yka-ios",
-  "version": "2.1.0",
+  "version": "2.6.0",
   "private": true,
-  "description": "GIỮ XE THÔNG MINH YKA iOS source - V21 offline OCR",
+  "description": "GIU XE SMART YKA PWA V26 - OCR candidate filtering",
   "scripts": {
     "build": "echo 'Static web assets are in www/'",
     "cap:sync": "cap sync ios",
