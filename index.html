@@ -61,8 +61,8 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
  </div>
  <canvas id="canvas" style="display:none"></canvas>
  <div class="platePanel">
-  <label id="plateLabel" for="plate">BIỂN SỐ XE – KIỂM TRA HOẶC SỬA</label>
-  <input id="plate" placeholder="NHẬP BIỂN SỐ" autocomplete="off">
+  <label id="plateLabel" for="plate">MÃ SỐ HÀNG DƯỚI – KIỂM TRA HOẶC SỬA</label>
+  <input id="plate" placeholder="NHẬP 4–5 KÝ TỰ HÀNG DƯỚI" autocomplete="off">
   <div class="ocrStatus" id="ocrStatus" role="status" aria-live="polite"></div>
   <div id="match" class="match"></div>
   <button id="confirm" class="primary">XE VÀO – LƯU XE</button>
@@ -87,7 +87,7 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
  </div>
 </div>
 <div id="toast"></div>
-<script src="/vendor/tesseract.min.js"></script>
+<script src="./vendor/tesseract.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let data=JSON.parse(localStorage.getItem('gxs_pc_v2')||'[]'),stream=null,photo='',exitPhoto='',mode='in',matched=null;
@@ -120,12 +120,12 @@ async function loadCameraOptions(){
 }
 function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('video').srcObject=null;$('video').style.display='none';$('captured').style.display='none';$('captured').src='';$('snap').disabled=true;$('snap').hidden=true;$('snap').textContent='CHỤP ẢNH';$('start').hidden=false;$('placeholder').style.display='flex';photo='';exitPhoto='';}
 const now=()=>new Date().toLocaleString('vi-VN'),day=()=>new Date().toLocaleDateString('sv-SE');
-const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(-5);
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
 function save(){localStorage.setItem('gxs_pc_v2',JSON.stringify(data));renderStats()}
 function renderStats(){$('inside').textContent=data.filter(x=>!x.out).length;$('today').textContent=data.filter(x=>x.day===day()).length}
-function modeSet(m){stopCamera();mode=m;matched=null;photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='none';$('placeholder').style.display='flex';$('placeholder').innerHTML='<b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span>';$('inBtn').classList.toggle('active',m==='in');$('outBtn').classList.toggle('active',m==='out');$('plate').value='';$('match').style.display='none';$('confirm').disabled=false;$('confirm').className='primary'+(m==='out'?' out':'');$('confirm').textContent=m==='in'?'XE VÀO – LƯU XE':'XE RA – KẾT THÚC';$('plateLabel').textContent=m==='in'?'BIỂN SỐ XE – KIỂM TRA HOẶC SỬA':'BIỂN SỐ XE RA – CÓ THỂ NHẬP TAY';$('ocrStatus').textContent='';$('ocrStatus').className='ocrStatus';$('ocrStatus').style.display=m==='out'?'none':'block'; }
+function modeSet(m){stopCamera();mode=m;matched=null;photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='none';$('placeholder').style.display='flex';$('placeholder').innerHTML='<b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span>';$('inBtn').classList.toggle('active',m==='in');$('outBtn').classList.toggle('active',m==='out');$('plate').value='';$('match').style.display='none';$('confirm').disabled=false;$('confirm').className='primary'+(m==='out'?' out':'');$('confirm').textContent=m==='in'?'XE VÀO – LƯU XE':'XE RA – KẾT THÚC';$('plateLabel').textContent=m==='in'?'MÃ SỐ HÀNG DƯỚI – KIỂM TRA HOẶC SỬA':'MÃ SỐ HÀNG DƯỚI – CÓ THỂ NHẬP TAY';$('ocrStatus').textContent='';$('ocrStatus').className='ocrStatus';$('ocrStatus').style.display=m==='out'?'none':'block'; }
 $('inBtn').onclick=()=>modeSet('in');$('outBtn').onclick=()=>modeSet('out');
 $('start').onclick=async()=>{try{
  if(!selectedCamera){
@@ -137,30 +137,19 @@ $('start').onclick=async()=>{try{
  stream=await navigator.mediaDevices.getUserMedia({video:videoConstraint,audio:false});
  $('captured').style.display='none';$('captured').src='';$('video').style.display='block';$('video').srcObject=stream;$('placeholder').style.display='none';$('start').hidden=true;$('snap').hidden=false;$('snap').disabled=false;$('snap').textContent='CHỤP ẢNH';photo='';exitPhoto='';toast('Camera đã mở');
  }catch(e){stopCamera();toast('Không mở được camera đã chọn. Vào Menu > Cài đặt camera để chọn lại.')}};
-function plateCandidate(raw){
- const s=(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- // Tìm chuỗi theo cấu trúc biển số Việt Nam: mã tỉnh + seri + dãy số.
- const patterns=[
-   /(\d{2}[A-Z]{2}\d{4,6})/g,
-   /(\d{2}[A-Z]\d\d{4,6})/g,
-   /(\d{2}[A-Z]\d{4,6})/g
- ];
- for(const re of patterns){const m=re.exec(s);if(m)return formatPlate(m[1]);}
+function bottomRowCode(raw){
+ // Chỉ lấy dòng cuối cùng có nội dung OCR; bỏ mã tỉnh/seri ở hàng trên.
+ const lines=String(raw||'').toUpperCase().split(/\r?\n/).map(line=>line.replace(/[^A-Z0-9]/g,'')).filter(Boolean);
+ for(let i=lines.length-1;i>=0;i--){
+  const line=lines[i];
+  // Nếu OCR dính nhiều ký tự trên cùng dòng, chỉ giữ tối đa 5 ký tự cuối.
+  if(line.length>=4) return line.slice(-5);
+ }
  return '';
 }
 function formatPlate(value){
- const s=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- // Dạng phổ biến: 51A-03724; dạng seri có số: 51A1-12345.
- if(!/^\d{2}[A-Z]{1,2}\d{0,1}\d{4,6}$/.test(s)) return s;
- let head, tail;
- if(/^\d{2}[A-Z]\d/.test(s) && s.length>=9){
-   head=s.slice(0,4); tail=s.slice(4);
- } else if(/^\d{2}[A-Z]{2}/.test(s)){
-   head=s.slice(0,4); tail=s.slice(4);
- } else {
-   head=s.slice(0,3); tail=s.slice(3);
- }
- return head+'-'+tail;
+ // Trường dữ liệu chỉ lưu mã hàng dưới: 4–5 chữ số/ký tự, không lưu hàng trên.
+ return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(-5);
 }
 function displayPlate(value){return formatPlate(value);}
 
@@ -198,9 +187,9 @@ async function getLocalOCRWorker(){
  if(!window.Tesseract) throw new Error('Không tìm thấy bộ OCR cài sẵn');
  if(!ocrWorkerPromise){
   ocrWorkerPromise=window.Tesseract.createWorker('eng',1,{
-   workerPath:'/vendor/worker.min.js',
-   corePath:'/vendor/',
-   langPath:'/tessdata/',
+   workerPath:'./vendor/worker.min.js',
+   corePath:'./vendor/',
+   langPath:'./tessdata/',
    gzip:true,
    logger:m=>{if(m.status==='recognizing text')setOCRStatus('Đang phân tích biển số... '+Math.round((m.progress||0)*100)+'%');}
   }).then(async w=>{await w.setParameters({tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',tessedit_pageseg_mode:window.Tesseract.PSM.SPARSE_TEXT,preserve_interword_spaces:'1'});return w;});
@@ -208,11 +197,8 @@ async function getLocalOCRWorker(){
  return ocrWorkerPromise;
 }
 function plateCandidates(raw){
- const s=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- const out=[];
- const patterns=[/\d{2}[A-Z]{1,2}\d{4,6}/g,/\d{2}[A-Z]\d\d{4,6}/g];
- for(const re of patterns){for(const m of s.matchAll(re)){const v=formatPlate(m[0]);if(v&&!out.includes(v))out.push(v);}}
- return out;
+ const code=bottomRowCode(raw);
+ return code.length>=4?[code]:[];
 }
 function enhanceVariants(dataUrl){
  return new Promise((resolve,reject)=>{
@@ -265,13 +251,13 @@ async function runOCR(dataUrl){
    }else setOCRStatus('Đã nhận dạng: '+candidate+'. Vui lòng kiểm tra trước khi lưu.','success');
   }else{
    if(mode==='in')$('plate').value='';
-   setOCRStatus('Chưa đủ rõ để xác định biển số. Vui lòng nhập tay hoặc chụp lại.','warning');
+   setOCRStatus('Chưa đọc rõ hàng dưới. Vui lòng nhập 4–5 ký tự hoặc chụp lại.','warning');
    if(mode==='out')find();
   }
  }catch(e){
   ocrWorkerPromise=null;
   if(mode==='in')$('plate').value='';
-  setOCRStatus('Bộ nhận diện trên máy chưa sẵn sàng. Vui lòng nhập biển số bằng tay.','warning');
+  setOCRStatus('Bộ nhận diện chưa sẵn sàng. Vui lòng nhập 4–5 ký tự ở hàng dưới.','warning');
  }
 }
 $('snap').onclick=async()=>{if(!stream)return;if(photo){photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='block';$('snap').textContent='CHỤP ẢNH';$('snap').hidden=false;$('snap').disabled=false;setOCRStatus('');if(mode==='out'){$('match').style.display='none';matched=null;}return;}const v=$('video'),c=$('canvas');if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);photo=c.toDataURL('image/jpeg',.92);if(mode==='in')$('plate').value='';if(mode==='out')exitPhoto=photo;$('captured').src=photo;$('captured').style.display='block';$('video').style.display='none';$('snap').hidden=false;$('snap').disabled=false;$('snap').textContent='CHỤP LẠI';if(mode==='out'){$('match').style.display='none';matched=null;$('confirm').disabled=true;}await runOCR(photo);};
@@ -302,7 +288,7 @@ function find(){
 }
 $('plate').oninput=()=>{if(mode==='out')find();};
 $('plate').onblur=()=>{const v=$('plate').value.trim();if(v)$('plate').value=displayPlate(v);if(mode==='out')find();};
-$('confirm').onclick=()=>{let p=displayPlate($('plate').value.trim());$('plate').value=p;if(!p){toast('Vui lòng nhập biển số');return}if(mode==='in'){if(!photo){toast('Vui lòng mở camera và chụp ảnh xe');return}if(data.some(x=>!x.out&&norm(x.plate)===norm(p))){toast('Biển số này đang có trong bãi');return}data.push({id:Date.now(),plate:p,photo,day:day(),in:now(),out:''});save();modeSet('in');setOCRStatus('Đã cho xe vào thành công.','success');toast('Đã lưu xe vào')}else{find();if(!matched)return;matched.out=now();save();modeSet('out');$('ocrStatus').style.display='none';$('match').style.display='none';}};
+$('confirm').onclick=()=>{let p=displayPlate($('plate').value.trim());$('plate').value=p;if(!p){toast('Vui lòng nhập mã số hàng dưới (4–5 ký tự)');return}if(mode==='in'){if(!photo){toast('Vui lòng mở camera và chụp ảnh xe');return}if(data.some(x=>!x.out&&norm(x.plate)===norm(p))){toast('Biển số này đang có trong bãi');return}data.push({id:Date.now(),plate:p,photo,day:day(),in:now(),out:''});save();modeSet('in');setOCRStatus('Đã cho xe vào thành công.','success');toast('Đã lưu xe vào')}else{find();if(!matched)return;matched.out=now();save();modeSet('out');$('ocrStatus').style.display='block';$('ocrStatus').className='ocrStatus success';$('ocrStatus').textContent='ĐÃ CHO XE RA THÀNH CÔNG';$('match').style.display='none';}};
 $('menuBtn').onclick=()=>{$('menuPanel').style.display='flex';$('menuContent').innerHTML=''};
 $('closeMenu').onclick=closeMenuPanel;
 $('closeMenuBottom').onclick=closeMenuPanel;
