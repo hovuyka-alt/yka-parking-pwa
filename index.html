@@ -80,6 +80,25 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
 .historyRow{padding:12px;border:1px solid #dce5e0;border-radius:11px;margin:9px 0;background:#fff}
 .historyPlate{font-size:20px;font-weight:900;color:#123b32}
 
+
+
+/* YKA V33 – polished management menu */
+.menu{background:linear-gradient(180deg,#f5faf7 0%,#ffffff 34%);padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.menuHead{display:block;margin:0 0 20px;padding:16px 14px;border-radius:18px;background:linear-gradient(135deg,#064b35,#08764e);color:#fff;box-shadow:0 7px 18px #063d2d25}
+.menuBrand{display:flex;align-items:center;gap:12px}
+.menuBrandMark{width:58px;height:58px;flex:0 0 58px;border-radius:16px;background:#fff;color:#075b3b;display:grid;place-items:center;font-size:25px;font-weight:950;letter-spacing:-1px;box-shadow:0 3px 9px #001d1428}
+.menuBrand strong{display:block;font-size:16px;letter-spacing:.35px;color:#fff}
+.menuBrand small{display:block;font-size:10px;letter-spacing:1px;color:#d6f3e4;margin-top:5px}
+.menuSectionLabel{font-size:11px;font-weight:900;letter-spacing:1.1px;color:#648073;margin:16px 5px 7px}
+.menu button.item{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;text-align:left;background:#fff;color:#123d2e;margin:8px 0;padding:10px 12px;border:1px solid #e0ebe4;border-radius:15px;font-size:15px;box-shadow:0 4px 0 #dce8e0,0 7px 14px #123b3210;transition:transform .12s,box-shadow .12s,border-color .12s}
+.menu button.item:active{transform:translateY(3px);box-shadow:0 1px 0 #dce8e0}
+.menu button.item.menuItemActive{border-color:#b8dfc9;background:linear-gradient(110deg,#f0faf4,#fff)}
+.menuIcon{width:43px;height:43px;flex:0 0 43px;border-radius:13px;background:#e8f5ed;display:grid;place-items:center;font-size:22px}
+.menuItemText{display:block;flex:1;min-width:0}
+.menuItemText b{display:block;font-size:15px;line-height:1.25;color:#104b36}
+.menuItemText small{display:block;margin-top:4px;font-size:11px;line-height:1.35;font-weight:500;color:#73877d}
+.menuArrow{font-size:27px;line-height:1;color:#4c9871;font-weight:400}
+.menu button.closeBottom{z-index:3;border-radius:14px;background:linear-gradient(135deg,#075b3b,#08784e);box-shadow:0 5px 0 #06432e,0 9px 18px #0a563522;min-height:52px}
 </style></head>
 <body>
 <header><div class="brandMark" aria-label="YKA Smart Parking"><strong>YKA</strong><span>SMART PARKING</span></div><div id="clockBox"><span id="clockTime">--:--</span></div><span id="clockDate">--/--/----</span><button id="menuBtn" aria-label="Mở menu">☰</button></header>
@@ -119,14 +138,19 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
 </main>
 <div class="menuPanel" id="menuPanel">
  <div class="menu">
-  <div class="menuHead"><span>Menu quản lý</span><button id="closeMenu">✕</button></div>
-  <button class="item" data-page="active">🚗 Xe đang gửi</button>
-  <button class="item" data-page="history">🕘 Lịch sử xe vào / ra</button>
-  <button class="item" data-page="stats">📊 Thống kê hôm nay</button>
-  <button class="item" data-page="export">⬇ Xuất dữ liệu CSV</button>
-  <button class="item" data-page="storage">🗑 Quản lý dữ liệu & hình ảnh</button>
-  <button class="item" data-page="camera">📷 Cài đặt camera</button>
-  <button class="item" data-page="about">ℹ Giới thiệu / phiên bản</button>
+  <div class="menuHead">
+   <div class="menuBrand"><span class="menuBrandMark">YKA</span><div><strong>TRUNG TÂM QUẢN LÝ</strong><small>SMART PARKING · MENU CHỨC NĂNG</small></div></div>
+  </div>
+  <div class="menuSectionLabel">VẬN HÀNH BÃI XE</div>
+  <button class="item menuItemActive" data-page="active"><span class="menuIcon">🚗</span><span class="menuItemText"><b>Xe đang gửi</b><small>Danh sách xe trong bãi và thao tác xe ra</small></span><span class="menuArrow">›</span></button>
+  <button class="item" data-page="history"><span class="menuIcon">🕘</span><span class="menuItemText"><b>Lịch sử xe vào / ra</b><small>Tra cứu các lượt gửi xe trước đây</small></span><span class="menuArrow">›</span></button>
+  <button class="item" data-page="stats"><span class="menuIcon">📊</span><span class="menuItemText"><b>Thống kê hôm nay</b><small>Xem số lượt xe và tình hình bãi</small></span><span class="menuArrow">›</span></button>
+  <div class="menuSectionLabel">DỮ LIỆU & THIẾT BỊ</div>
+  <button class="item" data-page="export"><span class="menuIcon">📥</span><span class="menuItemText"><b>Xuất dữ liệu CSV</b><small>Lưu báo cáo ra tệp để quản lý</small></span><span class="menuArrow">›</span></button>
+  <button class="item" data-page="storage"><span class="menuIcon">🖼️</span><span class="menuItemText"><b>Quản lý hình ảnh & dữ liệu</b><small>Kiểm tra dung lượng, xóa ảnh và lịch sử</small></span><span class="menuArrow">›</span></button>
+  <button class="item" data-page="camera"><span class="menuIcon">📷</span><span class="menuItemText"><b>Cài đặt camera</b><small>Chọn camera sử dụng cho bãi xe</small></span><span class="menuArrow">›</span></button>
+  <div class="menuSectionLabel">THÔNG TIN ỨNG DỤNG</div>
+  <button class="item" data-page="about"><span class="menuIcon">ℹ️</span><span class="menuItemText"><b>Giới thiệu / phiên bản</b><small>Thông tin ứng dụng GIỮ XE SMART YKA</small></span><span class="menuArrow">›</span></button>
   <div id="menuContent" style="margin-top:15px"></div>
   <button id="closeMenuBottom" class="closeBottom">ĐÓNG MENU</button>
  </div>
