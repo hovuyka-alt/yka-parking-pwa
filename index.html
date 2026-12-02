@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123b32"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="YKA Giữ Xe"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Giữ Xe Smart V2</title>
+<title>YKA – Smart Parking</title>
 <style>
 :root{--g:#123b32;--green:#16834d;--blue:#1769aa;--bg:#f3f6f4;--line:#dce5e0;--muted:#65736e}
 *{box-sizing:border-box}html{min-height:100%;}body{margin:0;background:var(--bg);font:16px "Segoe UI",Arial,sans-serif;color:#17231f;min-height:100vh;min-height:100dvh;padding-top:env(safe-area-inset-top)}
 /* Header stays reachable in Safari and standalone PWA; reserve a separate touch target for the menu. */
 header{min-height:68px;background:var(--g);color:white;display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;align-items:center;padding:6px 12px;position:sticky;top:0;z-index:30;column-gap:10px;padding-top:max(6px,env(safe-area-inset-top))}
-header b{font-size:19px;letter-spacing:.3px;justify-self:start;white-space:nowrap;min-width:0}
+header .brandMark{display:flex;flex-direction:column;align-items:flex-start;justify-self:start;white-space:nowrap;min-width:0;line-height:.88}
+header .brandMark strong{font-size:30px;font-weight:950;letter-spacing:1.5px;color:#fff}
+header .brandMark span{font-size:9px;font-weight:750;letter-spacing:1.05px;color:#e4f1e9;margin-top:5px}
 #clockBox{display:flex;align-items:center;justify-content:center;line-height:1.05;min-width:92px;grid-column:2}
 #clockTime{font-size:17px;font-weight:750;letter-spacing:.5px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
 #clockDate{font-size:12px;font-weight:550;white-space:nowrap;justify-self:end;margin:0;grid-column:3;grid-row:1;text-align:right;opacity:.95}
@@ -26,6 +28,13 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 .platePanel label{font-size:13px;font-weight:750;color:var(--muted);display:block;margin-bottom:7px}
 input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding:8px 13px;font-size:27px;font-weight:750;letter-spacing:1px;text-align:center;color:var(--g);text-transform:uppercase}
 .ocrStatus{font-size:19px;font-weight:800;color:#073b78;margin:10px 1px 3px;line-height:1.45;min-height:26px;letter-spacing:.1px}.ocrStatus.success{color:#075b35}.ocrStatus.warning{color:#7a4300}.match{color:#073b78;font-weight:750}.match .matchLine{font-size:17px;font-weight:800;color:#073b78;margin:3px 0}
+.ocrToggleRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;min-height:38px}
+.ocrToggleCaption{font-size:14px;font-weight:800;color:#52645a}
+.ocrToggle{appearance:none;-webkit-appearance:none;position:relative;display:block;flex:0 0 60px;width:60px;height:34px;min-width:60px;min-height:34px;padding:0;border:0;border-radius:999px;background:#3c4140;box-shadow:inset 0 1px 3px #0005;cursor:pointer;transition:background .18s ease;touch-action:pan-y}
+.ocrToggle.on{background:#16a34a}
+.ocrToggleThumb{position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004;transition:transform .18s ease}
+.ocrToggle.on .ocrToggleThumb{transform:translateX(26px)}
+.ocrToggle:focus-visible{outline:3px solid #7fc99b;outline-offset:3px}
 .primary{width:100%;margin-top:12px;color:white;background:var(--green);font-size:20px;padding:17px}
 .primary.out{background:var(--blue)}.primary:disabled{opacity:.35;cursor:not-allowed}
 .match{margin-top:10px;background:#eef6f1;border-radius:10px;padding:10px 12px;display:none;font-size:15px;line-height:1.4;color:#145b43}.match .matchLine{font-size:16px;font-weight:700;color:#145b43;margin:2px 0}
@@ -52,10 +61,10 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
 .subpanel{display:none;background:white;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
 .list{max-height:300px;overflow:auto}.row{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.row b{display:block}.muted{color:var(--muted);font-size:12px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17231f;color:white;padding:12px 18px;border-radius:10px;display:none;z-index:9}
-@media(max-width:520px){main{margin:10px auto}.cameraWrap{aspect-ratio:4/3}header{padding:6px 7px;min-height:64px;grid-template-columns:minmax(0,1fr) auto auto 42px;column-gap:4px}#clockTime{font-size:15px}#clockBox{min-width:65px}#clockDate{font-size:9px;margin:0;align-self:center;padding-bottom:0}header b{font-size:14px;overflow:hidden;text-overflow:ellipsis}header button{font-size:20px;padding:3px;width:42px;height:42px;min-width:42px;min-height:42px}}
+@media(max-width:520px){main{margin:10px auto}.cameraWrap{aspect-ratio:4/3}header{padding:6px 7px;min-height:64px;grid-template-columns:minmax(72px,1fr) auto auto 42px;column-gap:4px}header .brandMark strong{font-size:27px}header .brandMark span{font-size:8px;letter-spacing:.8px}#clockTime{font-size:15px}#clockBox{min-width:65px}#clockDate{font-size:9px;margin:0;align-self:center;padding-bottom:0}header b{font-size:14px;overflow:hidden;text-overflow:ellipsis}header button{font-size:20px;padding:3px;width:42px;height:42px;min-width:42px;min-height:42px}}
 </style></head>
 <body>
-<header><b>🅿 GIỮ XE SMART</b><div id="clockBox"><span id="clockTime">--:--</span></div><span id="clockDate">--/--/----</span><button id="menuBtn" aria-label="Mở menu">☰</button></header>
+<header><div class="brandMark" aria-label="YKA Smart Parking"><strong>YKA</strong><span>SMART PARKING</span></div><div id="clockBox"><span id="clockTime">--:--</span></div><span id="clockDate">--/--/----</span><button id="menuBtn" aria-label="Mở menu">☰</button></header>
 <main>
  <div class="mode">
   <button id="inBtn" class="active">⬇ XE VÀO</button>
@@ -76,7 +85,7 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
    <input id="plate" placeholder="NHẬP 4–5 KÝ TỰ HÀNG DƯỚI" autocomplete="off">
    <div class="ocrToggleRow">
     <span class="ocrToggleCaption">TỰ ĐỌC BIỂN SỐ</span>
-    <button type="button" id="ocrToggle" class="ocrToggle" aria-pressed="false">ĐÓNG</button>
+    <button type="button" id="ocrToggle" class="ocrToggle" role="switch" aria-checked="false" aria-label="Bật hoặc tắt tự đọc biển số"><span class="ocrToggleThumb"></span></button>
    </div>
   <div class="ocrStatus" id="ocrStatus" role="status" aria-live="polite"></div>
   <div id="match" class="match"></div>
@@ -180,7 +189,7 @@ function displayPlate(value){return formatPlate(value);}
 
 // OCR tự động mặc định TẮT để tránh lưu sai mã xe. Nhân viên chỉ bật khi muốn thử nhận diện.
 let autoOCR=false;
-function renderOCRToggle(){const b=$('ocrToggle');if(!b)return;b.textContent=autoOCR?'MỞ':'ĐÓNG';b.classList.toggle('on',autoOCR);b.setAttribute('aria-pressed',String(autoOCR));}
+function renderOCRToggle(){const b=$('ocrToggle');if(!b)return;b.classList.toggle('on',autoOCR);b.setAttribute('aria-checked',String(autoOCR));b.setAttribute('aria-label',autoOCR?'Tắt tự đọc biển số':'Bật tự đọc biển số');}
 $('ocrToggle').onclick=()=>{autoOCR=!autoOCR;renderOCRToggle();if(!autoOCR){setOCRStatus('Đã tắt tự đọc biển số. Vui lòng nhập mã hàng dưới bằng tay.','');}else{setOCRStatus('Đã bật đọc biển số thử nghiệm. Vui lòng kiểm tra kỹ kết quả trước khi lưu.','warning');}};
 renderOCRToggle();
 function setOCRStatus(message,type=''){

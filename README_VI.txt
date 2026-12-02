@@ -69,3 +69,11 @@ V29 – TÌM XE TƯƠNG TỰ KHI XE RA
 - Mỗi kết quả hiển thị mã đã lưu, giờ vào và ảnh xe lúc vào (nếu có).
 - Nhân viên phải xác nhận trước khi cho xe ra; không tự động chọn xe gần giống.
 - Nếu khớp chính xác, nút tìm tương tự và danh sách kết quả bị ẩn.
+
+
+CAP NHAT V30 - YKA TOGGLE & BRAND
+- Chuyen nut tu doc bien so thanh cong tac gat (OFF mac dinh, ON mau xanh, OFF mau den mo), dat ben phai.
+- Ap dung cho man hinh XE VAO/XE RA (dung chung khu nhap bien so).
+- Logo dau trang: YKA lon, SMART PARKING nho ben duoi.
+- Cap nhat icon PWA va icon iOS theo nhan dien YKA.
+- Giu nguyen logic OCR, camera, vao/ra va tim xe tuong tu.
