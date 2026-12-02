@@ -62,6 +62,24 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
 .list{max-height:300px;overflow:auto}.row{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.row b{display:block}.muted{color:var(--muted);font-size:12px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17231f;color:white;padding:12px 18px;border-radius:10px;display:none;z-index:9}
 @media(max-width:520px){main{margin:10px auto}.cameraWrap{aspect-ratio:4/3}header{padding:6px 7px;min-height:64px;grid-template-columns:minmax(72px,1fr) auto auto 42px;column-gap:4px}header .brandMark strong{font-size:27px}header .brandMark span{font-size:8px;letter-spacing:.8px}#clockTime{font-size:15px}#clockBox{min-width:65px}#clockDate{font-size:9px;margin:0;align-self:center;padding-bottom:0}header b{font-size:14px;overflow:hidden;text-overflow:ellipsis}header button{font-size:20px;padding:3px;width:42px;height:42px;min-width:42px;min-height:42px}}
+
+/* YKA V32: clearer menu cards and active vehicle gallery */
+.menu button.item{box-shadow:0 3px 0 #dce7e0,0 5px 12px #123b3210;transition:transform .12s,box-shadow .12s}
+.menu button.item:active{transform:translateY(2px);box-shadow:0 1px 0 #dce7e0}
+.storageSummary p{font-size:16px;line-height:1.45}
+.menu button.dangerItem{background:linear-gradient(180deg,#16834d,#075b35);color:#fff;border:1px solid #075b35;font-size:16px;font-weight:900;margin:10px 0;padding:16px 14px;border-radius:13px;box-shadow:0 4px 0 #06452a,0 7px 14px #075b3530;text-shadow:0 1px 1px #0002}
+.menu button.dangerItem:active{transform:translateY(3px);box-shadow:0 1px 0 #06452a}
+.menuContentTitle{font-size:22px;font-weight:900;color:#123b32;margin:12px 0 14px;line-height:1.3}
+.vehicleList{display:flex;flex-direction:column;gap:14px;margin:12px 0 18px}
+.vehicleCard{border:1px solid #d6e4dc;background:#fff;border-radius:15px;padding:12px;box-shadow:0 4px 12px #123b3210}
+.vehicleCard img{display:block;width:100%;max-height:220px;object-fit:contain;background:#17211c;border-radius:10px}
+.vehiclePlate{font-size:23px;font-weight:950;color:#075b35;letter-spacing:.5px;margin:2px 0 7px}
+.vehicleInfo{font-size:15px;line-height:1.55;color:#52645a;margin:4px 0}
+.vehicleExitBtn{width:100%;margin-top:10px;background:linear-gradient(180deg,#16834d,#075b35);color:#fff;font-size:17px;font-weight:900;padding:15px;border-radius:12px;box-shadow:0 4px 0 #06452a,0 7px 13px #075b3528}
+.vehicleExitBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #06452a}
+.historyRow{padding:12px;border:1px solid #dce5e0;border-radius:11px;margin:9px 0;background:#fff}
+.historyPlate{font-size:20px;font-weight:900;color:#123b32}
+
 </style></head>
 <body>
 <header><div class="brandMark" aria-label="YKA Smart Parking"><strong>YKA</strong><span>SMART PARKING</span></div><div id="clockBox"><span id="clockTime">--:--</span></div><span id="clockDate">--/--/----</span><button id="menuBtn" aria-label="Mở menu">☰</button></header>
@@ -403,14 +421,22 @@ $('closeMenuBottom').onclick=closeMenuPanel;
 function closeMenuPanel(){$('menuPanel').style.display='none';$('details').style.display='none'}
 document.querySelectorAll('.item').forEach(b=>b.onclick=()=>menuAction(b.dataset.page));
 function menuAction(p){let c=$('menuContent');if(p==='export'){let rows=[['Bien so','Gio vao','Gio ra'],...data.map(x=>[x.plate,x.in,x.out||''])];let csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='giu-xe-smart.csv';a.click();return}
-if(p==='active'||p==='history'){let a=p==='active'?data.filter(x=>!x.out):data.slice().reverse();c.innerHTML='<h3>'+ (p==='active'?'Xe đang gửi':'Lịch sử xe vào / ra')+'</h3>'+(a.map(x=>'<div class="row"><b>'+esc(x.plate)+'</b><span class="muted">Vào: '+esc(x.in)+' | '+(x.out?'Ra: '+esc(x.out):'Đang gửi')+'</span></div>').join('')||'<p>Chưa có dữ liệu.</p>')}
+if(p==='active'||p==='history'){
+ let a=p==='active'?data.filter(x=>!x.out).slice().reverse():data.slice().reverse();
+ if(p==='active'){
+  c.innerHTML='<h3 class="menuContentTitle">🚗 TẤT CẢ XE ĐANG GỬI ('+a.length+')</h3><div class="vehicleList">'+(a.map((x,i)=>'<article class="vehicleCard"><div class="vehiclePlate">'+esc(x.plate)+'</div>'+(x.photo?'<img src="'+x.photo+'" alt="Ảnh xe '+esc(x.plate)+'">':'<div class="vehicleInfo">Chưa có ảnh xe lúc vào</div>')+'<div class="vehicleInfo">🕒 Thời gian vào: <b>'+esc(x.in)+'</b></div><button class="vehicleExitBtn" data-exit-id="'+esc(x.id)+'">XE RA – KẾT THÚC</button></article>').join('')||'<p>Hiện không có xe đang gửi.</p>')+'</div>';
+  c.querySelectorAll('[data-exit-id]').forEach(btn=>btn.onclick=()=>{const item=data.find(x=>String(x.id)===btn.dataset.exitId&&!x.out);if(!item){toast('Không tìm thấy xe đang gửi');return;}closeMenuPanel();modeSet('out');$('plate').value=item.plate;find();$('match').scrollIntoView({behavior:'smooth',block:'center'});});
+ }else{
+  c.innerHTML='<h3 class="menuContentTitle">🕘 LỊCH SỬ XE VÀO / RA ('+a.length+')</h3>'+(a.map(x=>'<div class="historyRow"><div class="historyPlate">'+esc(x.plate)+'</div><div class="vehicleInfo">Vào: '+esc(x.in)+'</div><div class="vehicleInfo">'+(x.out?'Ra: '+esc(x.out):'Đang gửi')+'</div>'+(x.photo?'<div class="vehicleInfo">Có ảnh xe lúc vào</div>':'')+(x.exitPhoto?'<div class="vehicleInfo">Có ảnh xe lúc ra</div>':'')+'</div>').join('')||'<p>Chưa có lịch sử.</p>');
+ }
+}
 else if(p==='stats'){c.innerHTML='<h3>Thống kê hôm nay</h3><p>Tổng lượt nhận: <b>'+data.filter(x=>x.day===day()).length+'</b></p><p>Xe đang gửi: <b>'+data.filter(x=>!x.out).length+'</b></p><p>Đã trả: <b>'+data.filter(x=>x.day===day()&&x.out).length+'</b></p>'}
 else if(p==='storage'){
  const completed=data.filter(x=>!!x.out),active=data.filter(x=>!x.out);
  const entryPhotos=data.filter(x=>!!x.photo).length,exitPhotos=data.filter(x=>!!x.exitPhoto).length;
  const sizeBytes=new Blob([JSON.stringify(data)]).size;
  const sizeText=sizeBytes<1024*1024?(sizeBytes/1024).toFixed(1)+' KB':(sizeBytes/1024/1024).toFixed(2)+' MB';
- c.innerHTML='<h3>Quản lý dữ liệu & hình ảnh</h3>'+ '<div class="storageSummary"><p><b>Xe đang gửi:</b> '+active.length+'</p><p><b>Lịch sử xe đã ra:</b> '+completed.length+'</p><p><b>Ảnh xe lúc vào:</b> '+entryPhotos+'</p><p><b>Ảnh xe lúc ra:</b> '+exitPhotos+'</p><p><b>Dung lượng dữ liệu ước tính:</b> '+sizeText+'</p></div>'+ '<p class="muted">Ảnh xe vào và ảnh xe ra (nếu đã chụp) được lưu cùng hồ sơ trên điện thoại. Xóa hồ sơ sẽ xóa cả ảnh đi kèm. Nên xuất dữ liệu CSV và sao lưu trước khi xóa.</p>'+ '<button id="clearCompletedPhotos" class="item dangerItem">XÓA ẢNH CỦA XE ĐÃ RA – GIỮ LỊCH SỬ</button>'+ '<button id="clearHistory" class="item dangerItem">XÓA LỊCH SỬ XE ĐÃ RA – KÈM ẢNH</button>'+ '<button id="clearAllData" class="item dangerItem">XÓA TOÀN BỘ DỮ LIỆU – KỂ CẢ XE ĐANG GỬI</button>'+ '<p class="muted">Các thao tác xóa không thể hoàn tác. Ứng dụng sẽ hỏi xác nhận trước khi thực hiện.</p>';
+ c.innerHTML='<h3 class="menuContentTitle">🖼 QUẢN LÝ HÌNH ẢNH & DỮ LIỆU</h3>'+ '<div class="storageSummary"><p><b>Xe đang gửi:</b> '+active.length+'</p><p><b>Lịch sử xe đã ra:</b> '+completed.length+'</p><p><b>Ảnh xe lúc vào:</b> '+entryPhotos+'</p><p><b>Ảnh xe lúc ra:</b> '+exitPhotos+'</p><p><b>Dung lượng dữ liệu ước tính:</b> '+sizeText+'</p></div>'+ '<p class="muted">Ảnh xe vào và ảnh xe ra (nếu đã chụp) được lưu cùng hồ sơ trên điện thoại. Xóa hồ sơ sẽ xóa cả ảnh đi kèm. Nên xuất dữ liệu CSV và sao lưu trước khi xóa.</p>'+ '<button id="clearCompletedPhotos" class="item dangerItem">XÓA ẢNH CỦA XE ĐÃ RA – GIỮ LỊCH SỬ</button>'+ '<button id="clearHistory" class="item dangerItem">XÓA LỊCH SỬ XE ĐÃ RA – KÈM ẢNH</button>'+ '<button id="clearAllData" class="item dangerItem">XÓA TOÀN BỘ DỮ LIỆU – KỂ CẢ XE ĐANG GỬI</button>'+ '<p class="muted">Các thao tác xóa không thể hoàn tác. Ứng dụng sẽ hỏi xác nhận trước khi thực hiện.</p>';
  $('clearCompletedPhotos').onclick=()=>{
   const targets=data.filter(x=>!!x.out&&(x.photo||x.exitPhoto));
   if(!targets.length){toast('Không có ảnh lịch sử cần xóa');return;}
