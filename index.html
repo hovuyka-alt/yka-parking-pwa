@@ -31,6 +31,16 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
 .match{margin-top:10px;background:#eef6f1;border-radius:10px;padding:10px 12px;display:none;font-size:15px;line-height:1.4;color:#145b43}.match .matchLine{font-size:16px;font-weight:700;color:#145b43;margin:2px 0}
 .match img{max-width:100%;max-height:180px;object-fit:contain;display:block;margin:8px auto;border-radius:8px}
 .match b{color:var(--green)}
+
+.similarBtn{display:block;width:100%;margin:10px auto 0;background:#e7f0eb;color:#075b35;border:2px solid #16834d;font-size:16px;font-weight:850;padding:12px;border-radius:10px}
+.similarBtn[hidden],.similarResults[hidden]{display:none!important}
+.similarResults{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.similarCard{background:#f5f8f6;border:1px solid #cbd9d1;border-radius:12px;padding:10px}
+.similarCardHead{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:850;color:#123f2c;font-size:18px}
+.similarCard img{width:100%;max-height:190px;object-fit:contain;background:#17211c;border-radius:8px;margin-top:8px}
+.similarCard .similarMeta{font-size:13px;color:#52645a;margin-top:5px}
+.similarExit{width:100%;margin-top:9px;background:#075b35;color:white;font-weight:850;padding:12px;border-radius:9px}
+
 .stats{display:flex;justify-content:center;gap:25px;color:var(--muted);font-size:13px;margin:14px 0 6px}
 .stats strong{color:var(--g);font-size:16px}
 .menuPanel{display:none;position:fixed;inset:0;background:#0007;z-index:1000;justify-content:flex-end;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);overscroll-behavior:contain}
@@ -63,9 +73,15 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
  <canvas id="canvas" style="display:none"></canvas>
  <div class="platePanel">
   <label id="plateLabel" for="plate">MÃ SỐ HÀNG DƯỚI – KIỂM TRA HOẶC SỬA</label>
-  <input id="plate" placeholder="NHẬP 4–5 KÝ TỰ HÀNG DƯỚI" autocomplete="off">
+   <input id="plate" placeholder="NHẬP 4–5 KÝ TỰ HÀNG DƯỚI" autocomplete="off">
+   <div class="ocrToggleRow">
+    <span class="ocrToggleCaption">TỰ ĐỌC BIỂN SỐ</span>
+    <button type="button" id="ocrToggle" class="ocrToggle" aria-pressed="false">ĐÓNG</button>
+   </div>
   <div class="ocrStatus" id="ocrStatus" role="status" aria-live="polite"></div>
   <div id="match" class="match"></div>
+  <button type="button" id="similarBtn" class="similarBtn" hidden>TÌM XE TƯƠNG TỰ</button>
+  <div id="similarResults" class="similarResults" hidden></div>
   <button id="confirm" class="primary">XE VÀO – LƯU XE</button>
  </div>
  <div class="stats">
@@ -127,7 +143,7 @@ const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
 function save(){localStorage.setItem('gxs_pc_v2',JSON.stringify(data));renderStats()}
 function renderStats(){$('inside').textContent=data.filter(x=>!x.out).length;$('today').textContent=data.filter(x=>x.day===day()).length}
-function modeSet(m){stopCamera();mode=m;matched=null;photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='none';$('placeholder').style.display='flex';$('placeholder').innerHTML='<b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span>';$('inBtn').classList.toggle('active',m==='in');$('outBtn').classList.toggle('active',m==='out');$('plate').value='';$('match').style.display='none';$('confirm').disabled=false;$('confirm').className='primary'+(m==='out'?' out':'');$('confirm').textContent=m==='in'?'XE VÀO – LƯU XE':'XE RA – KẾT THÚC';$('plateLabel').textContent=m==='in'?'MÃ SỐ HÀNG DƯỚI – KIỂM TRA HOẶC SỬA':'MÃ SỐ HÀNG DƯỚI – CÓ THỂ NHẬP TAY';$('ocrStatus').textContent='';$('ocrStatus').className='ocrStatus';$('ocrStatus').style.display=m==='out'?'none':'block'; }
+function modeSet(m){stopCamera();mode=m;matched=null;photo='';exitPhoto='';hideSimilar();$('captured').src='';$('captured').style.display='none';$('video').style.display='none';$('placeholder').style.display='flex';$('placeholder').innerHTML='<b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span>';$('inBtn').classList.toggle('active',m==='in');$('outBtn').classList.toggle('active',m==='out');$('plate').value='';$('match').style.display='none';$('confirm').disabled=false;$('confirm').className='primary'+(m==='out'?' out':'');$('confirm').textContent=m==='in'?'XE VÀO – LƯU XE':'XE RA – KẾT THÚC';$('plateLabel').textContent=m==='in'?'MÃ SỐ HÀNG DƯỚI – KIỂM TRA HOẶC SỬA':'MÃ SỐ HÀNG DƯỚI – CÓ THỂ NHẬP TAY';$('ocrStatus').textContent='';$('ocrStatus').className='ocrStatus';$('ocrStatus').style.display=m==='out'?'none':'block'; }
 $('inBtn').onclick=()=>modeSet('in');$('outBtn').onclick=()=>modeSet('out');
 $('start').onclick=async()=>{try{
  if(!selectedCamera){
@@ -162,6 +178,11 @@ function formatPlate(value){
 }
 function displayPlate(value){return formatPlate(value);}
 
+// OCR tự động mặc định TẮT để tránh lưu sai mã xe. Nhân viên chỉ bật khi muốn thử nhận diện.
+let autoOCR=false;
+function renderOCRToggle(){const b=$('ocrToggle');if(!b)return;b.textContent=autoOCR?'MỞ':'ĐÓNG';b.classList.toggle('on',autoOCR);b.setAttribute('aria-pressed',String(autoOCR));}
+$('ocrToggle').onclick=()=>{autoOCR=!autoOCR;renderOCRToggle();if(!autoOCR){setOCRStatus('Đã tắt tự đọc biển số. Vui lòng nhập mã hàng dưới bằng tay.','');}else{setOCRStatus('Đã bật đọc biển số thử nghiệm. Vui lòng kiểm tra kỹ kết quả trước khi lưu.','warning');}};
+renderOCRToggle();
 function setOCRStatus(message,type=''){
  if(mode==='out'){
    $('ocrStatus').style.display='none';
@@ -265,6 +286,7 @@ function plateCandidates(raw){
  return [...new Set(candidates)];
 }
 async function runOCR(dataUrl){
+ if(!autoOCR){setOCRStatus('Tự đọc biển số đang đóng. Vui lòng nhập mã hàng dưới bằng tay.','');return;}
  if(mode==='in')$('plate').value='';
  setOCRStatus('Đang chuẩn bị ảnh để tìm biển số...');
  try{
@@ -272,6 +294,7 @@ async function runOCR(dataUrl){
   const regions=await makeOCRRegions(dataUrl);
   const scored=new Map();
   for(let i=0;i<regions.length;i++){
+   if(!autoOCR){setOCRStatus('Đã tắt tự đọc biển số. Vui lòng nhập mã hàng dưới bằng tay.','');return;}
    setOCRStatus('Đang quét vùng ảnh '+(i+1)+'/'+regions.length+'...');
    const result=await worker.recognize(regions[i]);
    const confidence=Number(result.data.confidence)||0;
@@ -304,35 +327,62 @@ async function runOCR(dataUrl){
   setOCRStatus('OCR chưa khởi động được: '+detail+'. Kiểm tra Internet rồi thử lại; có thể nhập tay.','warning');
  }
 }
-$('snap').onclick=async()=>{if(!stream)return;if(photo){photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='block';$('snap').textContent='CHỤP ẢNH';$('snap').hidden=false;$('snap').disabled=false;setOCRStatus('');if(mode==='out'){$('match').style.display='none';matched=null;}return;}const v=$('video'),c=$('canvas');if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);photo=c.toDataURL('image/jpeg',.92);if(mode==='in')$('plate').value='';if(mode==='out')exitPhoto=photo;$('captured').src=photo;$('captured').style.display='block';$('video').style.display='none';$('snap').hidden=false;$('snap').disabled=false;$('snap').textContent='CHỤP LẠI';if(mode==='out'){$('match').style.display='none';matched=null;$('confirm').disabled=true;}await runOCR(photo);};
+$('snap').onclick=async()=>{if(!stream)return;if(photo){photo='';exitPhoto='';$('captured').src='';$('captured').style.display='none';$('video').style.display='block';$('snap').textContent='CHỤP ẢNH';$('snap').hidden=false;$('snap').disabled=false;setOCRStatus('');if(mode==='out'){$('match').style.display='none';matched=null;}return;}const v=$('video'),c=$('canvas');if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);photo=c.toDataURL('image/jpeg',.92);if(mode==='in')$('plate').value='';if(mode==='out')exitPhoto=photo;$('captured').src=photo;$('captured').style.display='block';$('video').style.display='none';$('snap').hidden=false;$('snap').disabled=false;$('snap').textContent='CHỤP LẠI';if(mode==='out'){$('match').style.display='none';matched=null;$('confirm').disabled=true;}if(autoOCR){await runOCR(photo);}else{setOCRStatus('Tự đọc biển số đang đóng. Vui lòng nhập mã hàng dưới bằng tay.','');}};
+function editDistance(a,b){
+ const dp=Array.from({length:a.length+1},(_,i)=>Array(b.length+1).fill(0));
+ for(let i=0;i<=a.length;i++)dp[i][0]=i;
+ for(let j=0;j<=b.length;j++)dp[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return dp[a.length][b.length];
+}
+function hideSimilar(){const b=$('similarBtn'),r=$('similarResults');if(b)b.hidden=true;if(r){r.hidden=true;r.innerHTML='';}}
+function showSimilarButton(){if(mode==='out'&&norm($('plate').value).length>=3){$('similarBtn').hidden=false;}else hideSimilar();}
 function find(){
  const p=norm($('plate').value);
- matched=data.find(x=>!x.out&&norm(x.plate)===p)||null;
+ hideSimilar();
+ matched=p?data.find(x=>!x.out&&norm(x.plate)===p)||null:null;
  if(matched){
    $('match').style.display='block';
    $('match').innerHTML='<div class="matchLine">ĐÃ TÌM THẤY XE GỬI &nbsp;|&nbsp; Giờ vào: '+esc(matched.in)+'</div><div class="matchLine">Hình xe vào đã được load, kiểm tra cho xe ra.</div>';
-   if(matched.photo){
-     $('captured').src=matched.photo;$('captured').style.display='block';
-     $('video').style.display='none';$('placeholder').style.display='none';
-   }else{
-     $('captured').style.display='none';$('captured').src='';
-     $('video').style.display='none';$('placeholder').style.display='flex';
-     $('placeholder').innerHTML='<b class="welcomeBrand">XE CHƯA CÓ ẢNH LÚC VÀO</b><span class="welcomeText">Vui lòng kiểm tra xe trực tiếp</span>';
-   }
+   if(matched.photo){$('captured').src=matched.photo;$('captured').style.display='block';$('video').style.display='none';$('placeholder').style.display='none';}
+   else{$('captured').style.display='none';$('captured').src='';$('video').style.display='none';$('placeholder').style.display='flex';$('placeholder').innerHTML='<b class="welcomeBrand">XE CHƯA CÓ ẢNH LÚC VÀO</b><span class="welcomeText">Vui lòng kiểm tra xe trực tiếp</span>';}
    $('confirm').disabled=false;
  }else{
-   $('match').style.display='block';
-   $('match').innerHTML='<div class="matchLine">CHƯA TÌM THẤY XE ĐANG GỬI</div><div class="matchLine">Vui lòng kiểm tra lại biển số.</div>';
+   $('match').style.display=p?'block':'none';
+   $('match').innerHTML=p?'<div class="matchLine">CHƯA TÌM THẤY XE ĐANG GỬI</div><div class="matchLine">Có thể mã số đã nhập chưa chính xác. Anh/chị có thể tìm xe tương tự.</div>':'';
    $('confirm').disabled=true;
-   $('captured').style.display='none';$('captured').src='';
-   $('video').style.display='none';
-   $('placeholder').style.display='flex';
-   $('placeholder').innerHTML='<b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span>';
+   $('captured').style.display='none';$('captured').src='';$('video').style.display='none';
+   $('placeholder').style.display='flex';$('placeholder').innerHTML='<b class="welcomeBrand">GIỮ XE THÔNG MINH YKA</b><span class="welcomeText">Kính chào quý khách hàng</span>';
+   showSimilarButton();
  }
 }
+function findSimilar(){
+ const q=norm($('plate').value);const box=$('similarResults');
+ if(!q){toast('Vui lòng nhập mã số cần tìm');return;}
+ const candidates=data.filter(x=>!x.out&&norm(x.plate)).map(x=>({item:x,code:norm(x.plate),distance:editDistance(q,norm(x.plate))}))
+  .filter(x=>x.distance<=2 || (Math.min(q.length,x.code.length)>=4 && x.distance<=1))
+  .sort((a,b)=>a.distance-b.distance || a.code.localeCompare(b.code)).slice(0,5);
+ box.innerHTML='';
+ if(!candidates.length){box.innerHTML='<div class="matchLine">Không có xe tương tự đủ gần. Vui lòng kiểm tra lại mã số hoặc tìm trong danh sách xe đang gửi.</div>';box.hidden=false;return;}
+ candidates.forEach(({item,code,distance})=>{
+  const card=document.createElement('div');card.className='similarCard';
+  const head=document.createElement('div');head.className='similarCardHead';head.textContent='Mã đã lưu: '+item.plate;
+  const meta=document.createElement('div');meta.className='similarMeta';meta.textContent='Giờ vào: '+(item.in||'Không rõ')+' · Mức khác biệt: '+distance+' ký tự';
+  card.appendChild(head);card.appendChild(meta);
+  if(item.photo){const img=document.createElement('img');img.src=item.photo;img.alt='Ảnh xe lúc vào';card.appendChild(img);}else{const no=document.createElement('div');no.className='similarMeta';no.textContent='Chưa có ảnh xe lúc vào';card.appendChild(no);}
+  const btn=document.createElement('button');btn.type='button';btn.className='similarExit';btn.textContent='CHỌN XE NÀY – CHO XE RA';
+  btn.onclick=()=>{if(!confirm('Anh/chị đã đối chiếu ảnh và xác nhận đúng xe '+item.plate+'?'))return;completeExit(item);};
+  card.appendChild(btn);box.appendChild(card);
+ });
+ box.hidden=false;
+}
+function completeExit(item){
+ matched=item;item.out=now();save();modeSet('out');$('ocrStatus').style.display='block';$('ocrStatus').className='ocrStatus success';$('ocrStatus').textContent='ĐÃ CHO XE RA THÀNH CÔNG';$('match').style.display='none';hideSimilar();toast('Đã cho xe ra thành công');
+}
+$('similarBtn').onclick=findSimilar;
 $('plate').oninput=()=>{if(mode==='out')find();};
 $('plate').onblur=()=>{const v=$('plate').value.trim();if(v)$('plate').value=displayPlate(v);if(mode==='out')find();};
-$('confirm').onclick=()=>{let p=displayPlate($('plate').value.trim());$('plate').value=p;if(!p){toast('Vui lòng nhập mã số hàng dưới (4–5 ký tự)');return}if(mode==='in'){if(!photo){toast('Vui lòng mở camera và chụp ảnh xe');return}if(data.some(x=>!x.out&&norm(x.plate)===norm(p))){toast('Biển số này đang có trong bãi');return}data.push({id:Date.now(),plate:p,photo,day:day(),in:now(),out:''});save();modeSet('in');setOCRStatus('Đã cho xe vào thành công.','success');toast('Đã lưu xe vào')}else{find();if(!matched)return;matched.out=now();save();modeSet('out');$('ocrStatus').style.display='block';$('ocrStatus').className='ocrStatus success';$('ocrStatus').textContent='ĐÃ CHO XE RA THÀNH CÔNG';$('match').style.display='none';}};
+$('confirm').onclick=()=>{let p=displayPlate($('plate').value.trim());$('plate').value=p;if(!p){toast('Vui lòng nhập mã số hàng dưới (4–5 ký tự)');return}if(mode==='in'){if(!photo){toast('Vui lòng mở camera và chụp ảnh xe');return}if(data.some(x=>!x.out&&norm(x.plate)===norm(p))){toast('Biển số này đang có trong bãi');return}data.push({id:Date.now(),plate:p,photo,day:day(),in:now(),out:''});save();modeSet('in');setOCRStatus('Đã cho xe vào thành công.','success');toast('Đã lưu xe vào')}else{find();if(!matched)return;completeExit(matched);}};
 $('menuBtn').onclick=()=>{$('menuPanel').style.display='flex';$('menuContent').innerHTML=''};
 $('closeMenu').onclick=closeMenuPanel;
 $('closeMenuBottom').onclick=closeMenuPanel;

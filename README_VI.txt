@@ -53,3 +53,19 @@ GHI CHÚ V27 – GIẢM NHẬN NHẦM KÝ TỰ
 - Hỗ trợ ghép chữ số ở cùng một dòng có dấu chấm/khoảng trắng, ví dụ 034.23 thành 03423.
 - Đây là biện pháp giảm nhận nhầm, không thay thế mô hình phát hiện biển số chuyên dụng.
 - Cần kiểm thử lại trên iPhone thật; nếu OCR không tách được hàng dưới thành dòng riêng thì ứng dụng sẽ yêu cầu nhập tay thay vì đoán.
+
+
+V28 – NHẬP TAY MẶC ĐỊNH / CÔNG TẮC OCR
+- Thêm nút ĐÓNG/MỞ ngay dưới ô nhập mã hàng dưới, căn bên phải.
+- Mặc định ĐÓNG mỗi lần tải ứng dụng: không chạy OCR sau khi chụp ảnh.
+- Khi MỞ: cho phép chạy OCR thử nghiệm; kết quả vẫn cần nhân viên kiểm tra trước khi lưu.
+- Tắt trong lúc OCR đang chạy sẽ dừng ở bước quét tiếp theo.
+- Không thay đổi quy tắc lưu/tìm xe bằng mã nhập tay và không đổi giao diện tổng thể.
+
+
+V29 – TÌM XE TƯƠNG TỰ KHI XE RA
+- Khi mã số nhập ở XE RA không khớp chính xác, nút TÌM XE TƯƠNG TỰ mới xuất hiện.
+- Tìm tối đa 5 xe đang gửi có mã gần giống (khoảng cách chỉnh sửa tối đa 2 ký tự).
+- Mỗi kết quả hiển thị mã đã lưu, giờ vào và ảnh xe lúc vào (nếu có).
+- Nhân viên phải xác nhận trước khi cho xe ra; không tự động chọn xe gần giống.
+- Nếu khớp chính xác, nút tìm tương tự và danh sách kết quả bị ẩn.
