@@ -56,7 +56,7 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
 .menu{background:white;width:min(360px,90vw);height:100%;height:100dvh;max-height:100%;padding:20px 20px calc(20px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;position:relative;z-index:1001}
 .menuHead{display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:750;margin-bottom:16px}
 .menu button.item{width:100%;text-align:left;background:#f0f5f2;color:var(--g);margin:5px 0;font-size:15px}
-.menu button.closeBottom{position:sticky;bottom:0;width:100%;margin-top:16px;padding:13px 16px;background:var(--g);color:white;font-size:16px;font-weight:700;border-radius:10px;box-shadow:0 -6px 14px #00000012}
+.storageSummary{background:#f2f6f3;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0}.storageSummary p{margin:7px 0;font-size:14px}.menu button.dangerItem{background:#fff0ef;color:#9b2520;border:1px solid #efc7c4;font-size:14px;font-weight:800;margin:8px 0;padding:13px 10px}.menu button.closeBottom{position:sticky;bottom:0;width:100%;margin-top:16px;padding:13px 16px;background:var(--g);color:white;font-size:16px;font-weight:700;border-radius:10px;box-shadow:0 -6px 14px #00000012}
 
 .subpanel{display:none;background:white;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
 .list{max-height:300px;overflow:auto}.row{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.row b{display:block}.muted{color:var(--muted);font-size:12px}
@@ -106,6 +106,7 @@ input{width:100%;height:58px;border:2px solid #cad7d0;border-radius:11px;padding
   <button class="item" data-page="history">🕘 Lịch sử xe vào / ra</button>
   <button class="item" data-page="stats">📊 Thống kê hôm nay</button>
   <button class="item" data-page="export">⬇ Xuất dữ liệu CSV</button>
+  <button class="item" data-page="storage">🗑 Quản lý dữ liệu & hình ảnh</button>
   <button class="item" data-page="camera">📷 Cài đặt camera</button>
   <button class="item" data-page="about">ℹ Giới thiệu / phiên bản</button>
   <div id="menuContent" style="margin-top:15px"></div>
@@ -386,7 +387,11 @@ function findSimilar(){
  box.hidden=false;
 }
 function completeExit(item){
- matched=item;item.out=now();save();modeSet('out');$('ocrStatus').style.display='block';$('ocrStatus').className='ocrStatus success';$('ocrStatus').textContent='ĐÃ CHO XE RA THÀNH CÔNG';$('match').style.display='none';hideSimilar();toast('Đã cho xe ra thành công');
+ matched=item;
+ item.out=now();
+ // Lưu ảnh chụp lúc xe ra (nếu nhân viên đã chụp). Ảnh lúc vào vẫn được giữ nguyên.
+ if(exitPhoto) item.exitPhoto=exitPhoto;
+ save();modeSet('out');$('ocrStatus').style.display='block';$('ocrStatus').className='ocrStatus success';$('ocrStatus').textContent='ĐÃ CHO XE RA THÀNH CÔNG';$('match').style.display='none';hideSimilar();toast('Đã cho xe ra thành công');
 }
 $('similarBtn').onclick=findSimilar;
 $('plate').oninput=()=>{if(mode==='out')find();};
@@ -400,8 +405,33 @@ document.querySelectorAll('.item').forEach(b=>b.onclick=()=>menuAction(b.dataset
 function menuAction(p){let c=$('menuContent');if(p==='export'){let rows=[['Bien so','Gio vao','Gio ra'],...data.map(x=>[x.plate,x.in,x.out||''])];let csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='giu-xe-smart.csv';a.click();return}
 if(p==='active'||p==='history'){let a=p==='active'?data.filter(x=>!x.out):data.slice().reverse();c.innerHTML='<h3>'+ (p==='active'?'Xe đang gửi':'Lịch sử xe vào / ra')+'</h3>'+(a.map(x=>'<div class="row"><b>'+esc(x.plate)+'</b><span class="muted">Vào: '+esc(x.in)+' | '+(x.out?'Ra: '+esc(x.out):'Đang gửi')+'</span></div>').join('')||'<p>Chưa có dữ liệu.</p>')}
 else if(p==='stats'){c.innerHTML='<h3>Thống kê hôm nay</h3><p>Tổng lượt nhận: <b>'+data.filter(x=>x.day===day()).length+'</b></p><p>Xe đang gửi: <b>'+data.filter(x=>!x.out).length+'</b></p><p>Đã trả: <b>'+data.filter(x=>x.day===day()&&x.out).length+'</b></p>'}
+else if(p==='storage'){
+ const completed=data.filter(x=>!!x.out),active=data.filter(x=>!x.out);
+ const entryPhotos=data.filter(x=>!!x.photo).length,exitPhotos=data.filter(x=>!!x.exitPhoto).length;
+ const sizeBytes=new Blob([JSON.stringify(data)]).size;
+ const sizeText=sizeBytes<1024*1024?(sizeBytes/1024).toFixed(1)+' KB':(sizeBytes/1024/1024).toFixed(2)+' MB';
+ c.innerHTML='<h3>Quản lý dữ liệu & hình ảnh</h3>'+ '<div class="storageSummary"><p><b>Xe đang gửi:</b> '+active.length+'</p><p><b>Lịch sử xe đã ra:</b> '+completed.length+'</p><p><b>Ảnh xe lúc vào:</b> '+entryPhotos+'</p><p><b>Ảnh xe lúc ra:</b> '+exitPhotos+'</p><p><b>Dung lượng dữ liệu ước tính:</b> '+sizeText+'</p></div>'+ '<p class="muted">Ảnh xe vào và ảnh xe ra (nếu đã chụp) được lưu cùng hồ sơ trên điện thoại. Xóa hồ sơ sẽ xóa cả ảnh đi kèm. Nên xuất dữ liệu CSV và sao lưu trước khi xóa.</p>'+ '<button id="clearCompletedPhotos" class="item dangerItem">XÓA ẢNH CỦA XE ĐÃ RA – GIỮ LỊCH SỬ</button>'+ '<button id="clearHistory" class="item dangerItem">XÓA LỊCH SỬ XE ĐÃ RA – KÈM ẢNH</button>'+ '<button id="clearAllData" class="item dangerItem">XÓA TOÀN BỘ DỮ LIỆU – KỂ CẢ XE ĐANG GỬI</button>'+ '<p class="muted">Các thao tác xóa không thể hoàn tác. Ứng dụng sẽ hỏi xác nhận trước khi thực hiện.</p>';
+ $('clearCompletedPhotos').onclick=()=>{
+  const targets=data.filter(x=>!!x.out&&(x.photo||x.exitPhoto));
+  if(!targets.length){toast('Không có ảnh lịch sử cần xóa');return;}
+  if(!confirm('Xóa '+targets.length+' bộ ảnh của xe đã ra? Biển số và thời gian vào/ra vẫn được giữ.'))return;
+  targets.forEach(x=>{delete x.photo;delete x.exitPhoto;});save();menuAction('storage');toast('Đã xóa ảnh lịch sử xe đã ra');
+ };
+ $('clearHistory').onclick=()=>{
+  const count=data.filter(x=>!!x.out).length;
+  if(!count){toast('Chưa có lịch sử xe đã ra');return;}
+  if(!confirm('Xóa '+count+' hồ sơ xe đã ra cùng toàn bộ ảnh lúc vào/lúc ra? Xe đang gửi sẽ được giữ nguyên.'))return;
+  data=data.filter(x=>!x.out);save();menuAction('storage');toast('Đã xóa lịch sử xe đã ra và ảnh liên quan');
+ };
+ $('clearAllData').onclick=()=>{
+  if(!data.length){toast('Không có dữ liệu để xóa');return;}
+  if(!confirm('CẢNH BÁO: Xóa toàn bộ '+data.length+' hồ sơ, tất cả ảnh xe vào/ra và cả xe đang gửi? Thao tác không thể hoàn tác.'))return;
+  if(!confirm('Xác nhận lần cuối: anh/chị đã chắc chắn muốn xóa sạch toàn bộ dữ liệu trên điện thoại này?'))return;
+  data=[];save();menuAction('storage');toast('Đã xóa toàn bộ dữ liệu YKA trên thiết bị');
+ };
+}
 else if(p==='camera'){c.innerHTML='<h3>Cài đặt camera</h3><label for="cameraSelect" style="display:block;margin:12px 0 6px;font-weight:700">Chọn camera mặc định</label><select id="cameraSelect" style="width:100%;padding:12px;border:1px solid #cad7d0;border-radius:9px;font-size:15px"><option value="">Đang tìm camera...</option></select><button id="saveCamera" class="item" style="margin-top:10px">LƯU CAMERA MẶC ĐỊNH</button><p class="muted">Chọn camera trước hoặc sau theo tên thiết bị. Trên một số máy tính, camera có thể hiện tên Webcam 1/2 thay vì trước/sau. Cần cấp quyền camera để xem danh sách.</p>';loadCameraOptions();}
-else{c.innerHTML='<h3>Giữ Xe Smart PC V2</h3><p class="muted">Bản V21 thử nghiệm OCR cục bộ trên thiết bị; không gửi ảnh biển số lên máy chủ. Kết quả cần nhân viên kiểm tra và xác nhận.</p>'}}
+else{c.innerHTML='<h3>Giữ Xe Smart YKA V31</h3><p class="muted">Bản V21 thử nghiệm OCR cục bộ trên thiết bị; không gửi ảnh biển số lên máy chủ. Kết quả cần nhân viên kiểm tra và xác nhận.</p>'}}
 function updateClock(){
  const d=new Date();
  $('clockTime').textContent=d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',hour12:false});

@@ -77,3 +77,12 @@ CAP NHAT V30 - YKA TOGGLE & BRAND
 - Logo dau trang: YKA lon, SMART PARKING nho ben duoi.
 - Cap nhat icon PWA va icon iOS theo nhan dien YKA.
 - Giu nguyen logic OCR, camera, vao/ra va tim xe tuong tu.
+
+
+V31 - QUAN LY LICH SU VA HINH ANH
+- Bo sung menu Quan ly du lieu & hinh anh.
+- Xoa anh cua xe da ra nhung giu lai bien so va thoi gian.
+- Xoa lich su xe da ra kem anh, khong anh huong xe dang gui.
+- Xoa toan bo du lieu co 2 lan xac nhan.
+- Luu anh xe luc ra neu nhan vien chup anh truoc khi ket thuc luot gui.
+- Du lieu van duoc luu cuc bo bang localStorage; nen xuat CSV va sao luu truoc khi xoa.
